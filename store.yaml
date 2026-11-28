@@ -1954,10 +1954,10 @@ paths:
       operationId: connectNrkPage
       summary: The page where the signed-in person links their NRK account.
       description: >-
-        On the settings site, behind the login: the person's NRK email and password, which the server signs in to NRK
-        with once and then forgets, keeping only NRK's session, which it renews. NRK has no sign-in for other apps, so
-        this is the same sign-in radio.nrk.no does. The session is the account's, for every device the owner has, and
-        never reaches a device. The page's own form posts are the page's.
+        On the settings site, behind the login: radio.nrk.no's session cookie (`nrk.login`), copied from a browser
+        signed in there, which the server keeps and renews. NRK has no sign-in for other apps, and its own asks a check
+        only its page can pass, so the server never signs in with an email and password. The session is the account's,
+        for every device the owner has, and never reaches a device. The page's own form posts are the page's.
       responses:
         '200':
           description: The page.
