@@ -28,8 +28,8 @@ DEVELOPER = "developer"
 # parcel: Device ids with parcels switched on (an e-paper screen's or a touchscreen's), so a Parcel API key saved.
 PARCEL = "parcel"
 # postcode: The notice board's place: every screen's postcode in the broker's canonical form ("SW1A 1AA", or "0150" for
-# a Norwegian one, which is four digits), for the providers of notices about a place (floods, weather warnings, roads).
-# Never logged.
+# a Norwegian one, which is four digits, or "10036" for a US ZIP code, five digits, a ZIP+4 cut to its first five), for
+# the providers of notices about a place (floods, weather warnings, roads). Never logged.
 POSTCODE = "postcode"
 # background: Weather keys (WeatherKey) of the places the paired touchscreens show, a subset of `weather`'s: the places
 # the background provider makes pictures for. An e-paper screen draws no background, so its place isn't here. Each
@@ -41,7 +41,10 @@ BACKGROUND = "background"
 ADDRESS = "address"
 # nrk: Touchscreen device ids with podcasts on (TouchscreenPodcasts) whose owner's account has NRK linked.
 NRK = "nrk"
-SOURCES = (TFL, ENTUR, WEATHER, GLOW, SPOTIFY, DEVELOPER, PARCEL, POSTCODE, BACKGROUND, ADDRESS, NRK)
+# mta: MTA New York City Transit subway station ids: MTA: and the station's GTFS parent stop id (MTA:127, Times Sq-42
+# St), whose departures both ways the MTA provider reads from MTA's GTFS-realtime feeds.
+MTA = "mta"
+SOURCES = (TFL, ENTUR, WEATHER, GLOW, SPOTIFY, DEVELOPER, PARCEL, POSTCODE, BACKGROUND, ADDRESS, NRK, MTA)
 
 
 def subscription(source: str) -> str:
@@ -393,10 +396,10 @@ def departures(stop_id: str) -> str:
 
     A Redis string of models.StopDepartures (json), with a TTL of 120 s.
 
-    Written by countdown's TfL and Entur providers, for every stop in v1:sub:tfl and v1:sub:entur. Read by the arrivals
-    panels, and the broker's getArrivals.
+    Written by countdown's TfL, Entur and MTA providers, for every stop in v1:sub:tfl, v1:sub:entur and v1:sub:mta. Read
+    by the arrivals panels, and the broker's getArrivals.
 
-    Example: countdown_api.fixtures, departures.json.
+    Example: countdown_api.fixtures, departures.json, departures_mta.json.
     """
     return f"v1:departures:{stop_id}"
 
@@ -650,10 +653,11 @@ def location(postcode: str) -> str:
     """Return the key `v1:location:{postcode}`.
 
     Where a postcode is: postcodes.io's answer for a UK postcode, Kartverket's address search's for a Norwegian one
-    (four digits), each kept to the fields the notice board uses, so one shape serves both countries. A postcode neither
-    knows is written too, as not found, so a board can say so rather than wait for a place that will never come. A
-    postcode district's key (v1:location:SE17) holds the district's centre. Its TTL is a week, renewed each time it's
-    asked about, so a postcode that leaves the set is kept a while in case it comes back.
+    (four digits), and a ZIP code lookup's for a US ZIP code (five digits), each kept to the fields the notice board
+    uses, so one shape serves every country. A postcode none of them knows is written too, as not found, so a board can
+    say so rather than wait for a place that will never come. A postcode district's key (v1:location:SE17) holds the
+    district's centre. Its TTL is a week, renewed each time it's asked about, so a postcode that leaves the set is kept
+    a while in case it comes back.
 
     A Redis string of models.StoredLocation (json), with a TTL of 604800 s.
 
@@ -661,7 +665,7 @@ def location(postcode: str) -> str:
     typed UK postcode's slug, asked about again once a day. Read by the notice board and countdown's providers of
     notices about a place, and the broker's getNotices (for MetAlerts' place).
 
-    Example: countdown_api.fixtures, location.json.
+    Example: countdown_api.fixtures, location.json, location_us.json.
     """
     return f"v1:location:{postcode.replace(' ', '').upper()}"
 
@@ -711,6 +715,45 @@ METALERTS = "v1:notices:metalerts"
 
 # The TTL of `v1:notices:metalerts`, in seconds.
 METALERTS_TTL_S = 1800
+
+
+def nws(postcode: str) -> str:
+    """Return the key `v1:notices:nws:{postcode}`.
+
+    The US National Weather Service's alerts in effect at the ZIP code's place: api.weather.gov's
+    /alerts/active?point=<latitude>,<longitude> for its location (v1:location:<place>), each Feature kept to the
+    properties the notice board uses, under NWS's own names. A place with no alerts is written with none, so all clear
+    isn't taken for a missing key.
+
+    A Redis string of models.StoredNwsAlerts (json), with a TTL of 1800 s.
+
+    Written by countdown's NWS provider, for every US ZIP code in v1:sub:postcode whose place (v1:location:<place>) is
+    found. Read by the notice board, and the broker's getNotices.
+
+    Example: countdown_api.fixtures, nws.json.
+    """
+    return f"v1:notices:nws:{postcode.replace(' ', '').upper()}"
+
+
+# What every `v1:notices:nws:{postcode}` key starts with, for SCAN and removeprefix().
+NWS_PREFIX = "v1:notices:nws:"
+
+
+# The TTL of `v1:notices:nws:{postcode}`, in seconds.
+NWS_TTL_S = 1800
+
+
+# `v1:notices:mta-alerts`: MTA New York City Transit's subway service alerts (its camsys/subway-alerts.json
+# GTFS-realtime feed) for the whole subway, each alert kept to what the notice board uses: one key, not one per station,
+# as the feed answers for the whole network at once.
+# A Redis string of models.StoredMtaAlerts (json), with a TTL of 600 s.
+# Written by countdown's MTA alerts provider, while any stop is in v1:sub:mta. Read by the notice board, and the
+# broker's getNotices, each picking out the alerts about its own MTA stations and the lines that serve them.
+# Example: countdown_api.fixtures, mta_alerts.json.
+MTA_ALERTS = "v1:notices:mta-alerts"
+
+# The TTL of `v1:notices:mta-alerts`, in seconds.
+MTA_ALERTS_TTL_S = 600
 
 
 def bins(address: str) -> str:

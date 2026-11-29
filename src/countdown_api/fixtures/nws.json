@@ -1,0 +1,51 @@
+{
+  "about": "The US National Weather Service's alerts at two ZIP codes' places, as countdown's NWS provider stores them under v1:notices:nws:<place>: api.weather.gov's /alerts/active?point=<latitude>,<longitude> for each one's location in location_us.json, each Feature's properties kept to those the notice board reads, under NWS's own names. 10036 has two (a winter storm warning and a wind advisory, both for New York County), 11201 none, which is still written. Made up, in the shape of NWS's answers.",
+  "ttl_s": 1800,
+  "places": [
+    {
+      "postcode": "10036",
+      "key": "v1:notices:nws:10036",
+      "value": {
+        "fetched_at": "2026-12-01T17:00:00Z",
+        "postcode": "10036",
+        "alerts": [
+          {
+            "id": "urn:oid:2.49.0.1.840.0.5c2a9f0e1b7d4c3a8e6f1d2b3c4a5e6f7a8b9c0d.001.1",
+            "event": "Winter Storm Warning",
+            "headline": "Winter Storm Warning issued December 1 at 11:52AM EST until December 2 at 7:00PM EST by NWS Upton NY",
+            "severity": "Moderate",
+            "urgency": "Expected",
+            "onset": "2026-12-01T23:00:00-05:00",
+            "ends": "2026-12-02T19:00:00-05:00",
+            "expires": "2026-12-02T04:00:00-05:00",
+            "areaDesc": "New York (Manhattan); Bronx; Kings (Brooklyn); Queens; Richmond (Staten Island)",
+            "description": "* WHAT...Heavy snow expected. Total snow accumulations of 6 to 10 inches.\n\n* WHERE...New York City.\n\n* WHEN...From 11 PM this evening to 7 PM EST Wednesday.\n\n* IMPACTS...Travel could be very difficult. The hazardous conditions could impact the Wednesday morning commute.",
+            "instruction": "If you must travel, keep an extra flashlight, food, and water in your vehicle in case of an emergency."
+          },
+          {
+            "id": "urn:oid:2.49.0.1.840.0.9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d.002.1",
+            "event": "Wind Advisory",
+            "headline": "Wind Advisory issued December 1 at 11:52AM EST until December 2 at 6:00AM EST by NWS Upton NY",
+            "severity": "Minor",
+            "urgency": "Expected",
+            "onset": "2026-12-01T19:00:00-05:00",
+            "ends": "2026-12-02T06:00:00-05:00",
+            "expires": "2026-12-02T04:00:00-05:00",
+            "areaDesc": "New York (Manhattan); Bronx",
+            "description": "* WHAT...Northeast winds 20 to 30 mph with gusts up to 50 mph.\n\n* WHERE...Manhattan and the Bronx.\n\n* WHEN...From 7 PM this evening to 6 AM EST Wednesday.",
+            "instruction": null
+          }
+        ]
+      }
+    },
+    {
+      "postcode": "11201",
+      "key": "v1:notices:nws:11201",
+      "value": {
+        "fetched_at": "2026-12-01T17:00:00Z",
+        "postcode": "11201",
+        "alerts": []
+      }
+    }
+  ]
+}

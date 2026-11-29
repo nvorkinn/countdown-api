@@ -201,7 +201,8 @@ def test_weather_keys_are_weather_keys() -> None:
 
 def test_subscriptions_are_a_set_per_source_and_an_empty_nudge() -> None:
     example = fixtures.load("subscriptions.json")
-    assert set(example["sets"]) == {keys.subscription(source) for source in keys.SOURCES}
+    # None of the three devices has an MTA stop, so v1:sub:mta, which nothing wants, is no key at all.
+    assert set(example["sets"]) == {keys.subscription(source) for source in keys.SOURCES if source != keys.MTA}
     for members in example["sets"].values():
         check("Subscription", members)
     assert example["channel"] == keys.SUB_CHANGED
@@ -587,8 +588,8 @@ def test_a_touchscreen_config_from_before_its_language_is_english() -> None:
 
 def test_a_touchscreens_config_has_only_what_it_shows_itself() -> None:
     # The flat fields, whether its brightness can be set, its language, the panels it shows, its look, its screen's
-    # sleep, its parcel notices and its lights: no pairing code, time zone, interval, music or other integrations,
-    # which only an e-paper screen has.
+    # sleep, its parcel notices, its lights and its time zone: no pairing code, interval, music or other
+    # integrations, which only an e-paper screen has.
     assert set(models.TouchscreenConfig.model_fields) == {
         "device_id",
         "type",
@@ -597,6 +598,7 @@ def test_a_touchscreens_config_has_only_what_it_shows_itself() -> None:
         "brightness_control",
         "clock_format",
         "language",
+        "timezone",
         "arrivals",
         "weather",
         "notice_board",
@@ -613,7 +615,6 @@ def test_a_touchscreens_config_has_only_what_it_shows_itself() -> None:
     assert epaper_only == {
         "pairing_code",
         "interval",
-        "timezone",
         "format",
         "spotify",
         "apple_music",
@@ -960,3 +961,116 @@ def test_notices_from_a_server_before_floods_and_metalerts_still_validate() -> N
     older = {key: value for key, value in PANELS["notices"].items() if key not in {"floods", "metalerts"}}
     notices = check("DeviceNotices", older)
     assert (notices.floods, notices.metalerts) == (None, None)
+
+
+def test_mta_departures_are_a_stations_both_directions_under_its_key() -> None:
+    example = fixtures.load("departures_mta.json")
+    assert example["ttl_s"] == keys.DEPARTURES_TTL_S
+    for stop in example["stops"]:
+        departures = check("StopDepartures", stop["value"])
+        assert stop["key"] == keys.departures(departures.stop_id)
+        # MTA: and the station's GTFS parent stop id, never one direction's platform.
+        assert departures.stop_id.startswith("MTA:")
+        assert departures.stop_id[-1] not in "NS"
+        assert departures.mode == "subway"
+        times = [departure.expected_at for departure in departures.departures]
+        assert times == sorted(times)  # soonest first
+        for departure in departures.departures:
+            assert (departure.mode, departure.scheduled) == ("subway", False)
+            assert departure.vehicle_id is not None
+    times_square = check("StopDepartures", example["stops"][0]["value"])
+    # Both directions in one list, each with its label at the station.
+    assert {departure.platform for departure in times_square.departures} == {
+        "Uptown & The Bronx",
+        "Downtown & Brooklyn",
+    }
+    assert example["stops"][-1]["value"]["departures"] == []  # nothing due is still written
+    assert check("DepartureStop", {"source": keys.MTA, "id": times_square.stop_id}).source == "mta"
+
+
+def test_us_locations_are_where_each_zip_code_is_or_that_it_isnt_one() -> None:
+    example = fixtures.load("location_us.json")
+    assert example["ttl_s"] == keys.LOCATION_TTL_S
+    found = {}
+    for entry in example["locations"]:
+        assert entry["key"] == keys.location(entry["postcode"])
+        stored = check("StoredLocation", entry["value"])
+        assert stored.postcode == entry["postcode"]
+        assert len(stored.postcode) == 5
+        assert stored.postcode.isdigit()
+        assert stored.found == (stored.location is not None)
+        found[stored.postcode] = stored
+    assert found["10036"].location.country == "United States"
+    assert found["10036"].location.region is None  # outside England
+    assert not found["00000"].found
+
+
+def test_nws_alerts_are_the_alerts_at_the_zip_codes_place_under_nws_names() -> None:
+    example = fixtures.load("nws.json")
+    assert example["ttl_s"] == keys.NWS_TTL_S
+    located = {entry["postcode"] for entry in fixtures.load("location_us.json")["locations"]}
+    for entry in example["places"]:
+        assert entry["key"] == keys.nws(entry["postcode"])
+        assert entry["postcode"] in located
+        stored = check("StoredNwsAlerts", entry["value"])
+        assert stored.postcode == entry["postcode"]
+        # Written back under NWS's own names, as a writer dumps it.
+        assert json.loads(stored.model_dump_json()) == entry["value"]
+    alerts = example["places"][0]["value"]["alerts"]
+    assert {"event", "headline", "severity", "urgency", "onset", "ends", "expires", "areaDesc"} <= set(alerts[0])
+    assert example["places"][-1]["value"]["alerts"] == []  # all clear is still written
+
+
+def test_mta_alerts_are_the_whole_subways_alerts_under_one_key() -> None:
+    example = fixtures.load("mta_alerts.json")
+    assert example["key"] == keys.MTA_ALERTS
+    assert example["ttl_s"] == keys.MTA_ALERTS_TTL_S
+    stored = check("StoredMtaAlerts", example["value"])
+    assert len({alert.id for alert in stored.alerts}) == len(stored.alerts)
+    for alert in stored.alerts:
+        assert alert.route_ids or alert.stop_ids
+        assert len(set(alert.route_ids)) == len(alert.route_ids)
+        assert len(set(alert.stop_ids)) == len(alert.stop_ids)
+        for period in alert.active_periods:
+            assert period.start is None or period.end is None or period.start < period.end
+    assert json.loads(stored.model_dump_json()) == example["value"]
+
+
+NEW_YORK = fixtures.load("device_notices_new_york.json")
+
+
+def test_get_notices_for_a_us_zip_code_has_nws_alerts_and_the_mta_alerts_about_its_stations() -> None:
+    notices = check("DeviceNotices", NEW_YORK["notices"])
+    assert (notices.postcode, notices.country) == (NEW_YORK["postcode"], "US")
+    assert NEW_YORK["location"] == keys.location(notices.postcode)
+    assert (notices.tfl_roads, notices.met_office, notices.bank_holidays, notices.floods) == (None, None, None, None)
+    assert (notices.metalerts, notices.bins, notices.tfl_network) == (None, None, None)
+    nws = {entry["postcode"]: entry["value"] for entry in fixtures.load("nws.json")["places"]}
+    assert NEW_YORK["notices"]["nws"] == nws[notices.postcode]
+    # The alerts naming one of its stations (a platform's id is its station's and N or S), or a line stopping there.
+    stations = {stop.removeprefix("MTA:") for stop in NEW_YORK["mta_stops"]}
+    departures = {stop["value"]["stop_id"]: stop["value"] for stop in fixtures.load("departures_mta.json")["stops"]}
+    lines = {departure["line"] for stop in NEW_YORK["mta_stops"] for departure in departures[stop]["departures"]}
+    stored = fixtures.load("mta_alerts.json")["value"]
+    about = [
+        alert
+        for alert in stored["alerts"]
+        if {stop_id.rstrip("NS") for stop_id in alert["stop_ids"]} & stations or set(alert["route_ids"]) & lines
+    ]
+    assert NEW_YORK["notices"]["mta_alerts"] == {**stored, "alerts": about}
+    assert 0 < len(about) < len(stored["alerts"])
+
+
+def test_notices_from_a_server_before_nws_and_mta_alerts_still_validate() -> None:
+    older = {key: value for key, value in NEW_YORK["notices"].items() if key not in {"nws", "mta_alerts"}}
+    notices = check("DeviceNotices", older)
+    assert (notices.nws, notices.mta_alerts) == (None, None)
+
+
+def test_a_touchscreen_config_from_before_its_time_zone_leaves_the_devices_own() -> None:
+    older = {key: value for key, value in TOUCHSCREEN["config"].items() if key != "timezone"}
+    check_schema("ConfigResponse", older)
+    assert check("TouchscreenConfig", older).timezone is None
+    assert check("TouchscreenConfig", TOUCHSCREEN["config"]).timezone == "Europe/Oslo"
+    # The server's, as an e-paper screen's is: not a section of its own.
+    assert "timezone" not in contract()["$defs"]["ConfigSection"]["enum"]

@@ -32,7 +32,7 @@ device, and reading and saving a device's config. A device is an e-paper screen 
 | `v1:parcels-status:<device id>` | string | `ParcelsLinkStatus` | 86,400 s | the parcel provider | the broker |
 | `v1:podcasts:<device id>` | string, JSON | `StoredPodcasts` | 21,600 s | the broker's NRK provider | the broker's `getPodcasts` and getFeed |
 | `v1:pace:<source>:<id>` | string | `Pace` (seconds) | 60 s | any bursty provider | the broker |
-| `v1:departures:<stop id>` | string, JSON | `StopDepartures` | 120 s | countdown's TfL and Entur providers | the arrivals panels, the broker's `getArrivals` |
+| `v1:departures:<stop id>` | string, JSON | `StopDepartures` | 120 s | countdown's TfL, Entur and MTA providers | the arrivals panels, the broker's `getArrivals` |
 | `v1:weather:<weather key>` | string, JSON | `StoredForecast` | 1,800 s | countdown's weather provider | the weather panel, the broker's `getWeather` |
 | `v1:background:<weather key>` | string, JSON | `StoredBackground` | 172,800 s | countdown's background provider | the broker's `getWeather` |
 | `v1:background-image:<sha256>` | string, bytes | `BackgroundImage` | 172,800 s | countdown's background provider | the broker's `getBackgroundImage` |
@@ -47,13 +47,15 @@ device, and reading and saving a device's config. A device is an e-paper screen 
 | `v1:location:<place>` | string, JSON | `StoredLocation` | 604,800 s | countdown's locations provider | the notice board and countdown's providers of notices about a place, the broker's `getNotices` |
 | `v1:notices:floods:<place>` | string, JSON | `StoredFloods` | 1,800 s | countdown's floods provider | the notice board, the broker's `getNotices` |
 | `v1:notices:metalerts` | string, JSON | `StoredMetAlerts` | 1,800 s | countdown's MetAlerts provider | the notice board, the broker's `getNotices` |
+| `v1:notices:nws:<place>` | string, JSON | `StoredNwsAlerts` | 1,800 s | countdown's NWS provider | the notice board, the broker's `getNotices` |
+| `v1:notices:mta-alerts` | string, JSON | `StoredMtaAlerts` | 600 s | countdown's MTA alerts provider | the notice board, the broker's `getNotices` |
 | `v1:bins:<sha1 of the address>` | string, JSON | `StoredBinCollections` | 129,600 s | countdown's bins provider | the notice board, the broker's `getNotices` |
 
 `store.yaml` says more about each (its `keys`), and about the subscription sources (`sources`). The schemas (its
 `$defs`) are JSON Schema 2020-12. The values that are the upstream service's own answer (Glowmarkt's readings,
 Spotify's queue and top lists, the GitHub summary) are pinned as their wrapper, with the answer itself left open: the
 renderer reads those with its own models of the service's answers; so are TfL's answers in the TfL notices, Entur's in
-its situations, MET Norway's in its warnings, and Open-Meteo's forecast in the weather. A `<place>` is a postcode without its space, in capitals (`SE173LL`): the key
+its situations, MET Norway's in its warnings, and Open-Meteo's forecast in the weather. A `<place>` is a postcode without its space, in capitals (`SE173LL`; a US ZIP code is its five digits, `10036`): the key
 builders take the postcode as the broker writes it (`SE17 3LL`) and make the place themselves. Keys only one side
 uses (the render lease, countdown's TfL timetables and notices' short forms, and the channel the locations provider
 nudges its readers on) aren't here: they are that side's own, until the other side reads them too.
@@ -71,12 +73,12 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `GET /api/devices/config` | | `ConfigResponse`, its version as `ETag` | the device's config: for an e-paper screen, the pairing value (`pairing_code` set) until it's paired |
 | `PUT /api/devices/config` | `ConfigResponse` | `ConfigResponse` | save it whole, from a device's own settings panel; its read-only fields sent as they came; `If-Match` optional |
 | `PUT /api/devices/config/{section}` | a section (`ConfigSection` names it), `If-Match` | `ConfigResponse`, its new `ETag` | save one section whole; 409 when `If-Match` is stale, so the caller reloads instead of overwriting |
-| `GET /api/stops/search` | `q` | `StopSearchResult[]` | London's and Norway's stops, for a stop picker |
+| `GET /api/stops/search` | `q` | `StopSearchResult[]` | London's and Norway's stops and New York's subway stations, for a stop picker |
 | `GET /api/places/search` | `q` | `PlaceSearchResult[]` | towns and cities (Open-Meteo), for the weather picker |
 | `GET /api/places/here` | `latitude`, `longitude` (optional) | `PlaceSearchResult[]` (at most one) | the town or city at the position sent, or with none where the caller's IP places it, for the weather picker's current location |
-| `GET /api/postcodes/lookup` | `postcode` | `Postcode`, in its canonical form; 400, 404, 502 | where a UK or Norwegian postcode the owner typed is |
-| `POST /api/postcodes/near` | `NearPostcodesRequest` (a position, and how sure it is) | `NearbyPostcode[]` (at most 10); 400, 502 | the UK postcodes nearest a position, nearest first, for a setup's location step on the owner's phone, which finds the position itself; a device's secret or, on the settings site, a login |
-| `GET /api/stops/near` | `latitude`, `longitude` | `NearbyStopResult[]` (at most 20) | TfL's stations and bus stops nearest a position, nearest first, each a `StopSearchResult` with its `distance` in metres; none outside TfL's area |
+| `GET /api/postcodes/lookup` | `postcode` | `Postcode`, in its canonical form; 400, 404, 502 | where a UK or Norwegian postcode or a US ZIP code the owner typed is |
+| `POST /api/postcodes/near` | `NearPostcodesRequest` (a position, and how sure it is) | `NearbyPostcode[]` (at most 10); 400, 502 | the UK postcodes (or US ZIP codes) nearest a position, nearest first, for a setup's location step on the owner's phone, which finds the position itself; a device's secret or, on the settings site, a login |
+| `GET /api/stops/near` | `latitude`, `longitude` | `NearbyStopResult[]` (at most 20) | TfL's stations and bus stops nearest a position, nearest first, each a `StopSearchResult` with its `distance` in metres, or in New York City the MTA's subway stations; none elsewhere |
 | `GET /api/devices/spotify/token` | | `SpotifyAccessToken` | a touchscreen's short-lived access token for its owner's Spotify; the refresh token stays on the server |
 | `POST /api/devices/soloist/codes` | `SoloistKeyCodeRequest` | `SoloistKeyCode` (201) | a code one of a touchscreen's people saves their own Spotify Soloist API key with, shown as a link to `/soloist`; ten minutes, one use |
 | `GET /api/devices/soloist/keys` | | `SoloistKeys` | which of the touchscreen's people have a key saved; never a key |
@@ -90,7 +92,7 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `GET /api/devices/weather` | | `DeviceWeather` | the forecast for the device's weather place, as the store has it (`v1:weather:<key>`), and its backgrounds so far (`v1:background:<key>`) |
 | `GET /api/backgrounds/{digest}` | | a WebP (`BackgroundImage`), cached immutably | a weather panel background by its SHA-256, with no secret, as a screen loads it as a plain image |
 | `GET /api/devices/arrivals` | | `DeviceArrivals` | the departures from each of the device's stops, in its order, as the store has them (`v1:departures:<stop id>`) |
-| `GET /api/devices/notices` | | `DeviceNotices` | what the store has for the device's notice board (TfL, the Met Office, the Environment Agency's flood warnings, bank holidays, MET Norway's warnings covering a Norwegian postcode, and its owner's parcels when switched on) and every Tube line's status, as each provider stored it |
+| `GET /api/devices/notices` | | `DeviceNotices` | what the store has for the device's notice board (TfL, the Met Office, the Environment Agency's flood warnings, bank holidays, MET Norway's warnings covering a Norwegian postcode, the National Weather Service's alerts at a US ZIP code, the MTA's subway alerts about its stations and their lines, and its owner's parcels when switched on) and every Tube line's status, as each provider stored it |
 | `GET /register` (and `POST`) | `TouchscreenRegistration` | a page, or a 303 to `return_to` | on the settings site, behind the login: registers a touchscreen from its secret's hash and makes the person signed in its owner, then sends it back to its app with `device_id` |
 | `GET /device/{device_id}` | `embed=1` (optional) | a page, or 404 | on the settings site, behind the login: a device's settings for its owner; with `embed=1`, without the site around it, for a frame in the device's own settings (a touchscreen's Settings tab) |
 | `GET /soloist` | `code` | a page | on the settings site, with no login: where a person pastes their Spotify Soloist API key for the touchscreen and person the code names |
@@ -159,8 +161,9 @@ body, so there is no model of an answer and no JSON library. Which routes get a 
   `holidays` (how many days ahead its notice board mentions the next holiday; none reads as a week),
   `parcels` (whether its notice board has its owner's parcels), `lights` (which Home Assistant lights it may
   control: the instance's address and the entities; none reads as no light controls) and `podcasts` (whether its NRK
-  Podcasts tab shows, and the shows pinned to it; none reads as on with nothing pinned). That is all of it: a touchscreen keeps its own time, plays music itself and has no other
-  integrations. Every setting a device has lives here on the server, but for its Wi-Fi, which stays
+  Podcasts tab shows, and the shows pinned to it; none reads as on with nothing pinned), and `timezone` (the IANA
+  time zone it sets its clock to, the server's as an e-paper screen's is; none leaves its own). That is all of it: a
+  touchscreen keeps its own time, plays music itself and has no other integrations. Every setting a device has lives here on the server, but for its Wi-Fi, which stays
   on the device.
 
 It's a `oneOf` of `EpaperConfig` and `TouchscreenConfig` with a `discriminator` on `type`, so both languages get a

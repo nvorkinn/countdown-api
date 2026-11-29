@@ -99,7 +99,7 @@ export interface paths {
     };
     /**
      * Search for stations and stops to show departures from.
-     * @description London's (TfL) and Norway's (Entur) stops matching the text, asked at once: Norway's first when the text has æ, ø or å, London's first otherwise. A Norwegian station is followed by its platforms (or stop poles), indented under it. Each result's `value` is the stop as the config's arrivals has it, to add to `arrivals.stops`. On the settings site (APP_HOST) it takes the person's login instead of a secret.
+     * @description London's (TfL) and Norway's (Entur) stops matching the text, asked at once: Norway's first when the text has æ, ø or å, London's first otherwise. A Norwegian station is followed by its platforms (or stop poles), indented under it. New York's subway stations (MTA, source mta) match too, after both, a station once for both its directions. Each result's `value` is the stop as the config's arrivals has it, to add to `arrivals.stops`. On the settings site (APP_HOST) it takes the person's login instead of a secret.
      */
     get: operations["searchStops"];
     put?: never;
@@ -159,7 +159,7 @@ export interface paths {
     };
     /**
      * Where a postcode is, for a postcode the owner typed.
-     * @description Where a UK postcode (postcodes.io) or a Norwegian one (Kartverket's address search) is, in the fields the notice board's locations use (Postcode), with the postcode in its canonical form ("se172pu" is "SE17 2PU"): for a setup wizard's location step, when the owner types their postcode instead of picking one of those nearPostcodes found. For paired devices only.
+     * @description Where a UK postcode (postcodes.io), a Norwegian one (Kartverket's address search) or a US ZIP code is, in the fields the notice board's locations use (Postcode), with the postcode in its canonical form ("se172pu" is "SE17 2PU"; a US ZIP code is its five digits, so a ZIP+4's "10036-1234" is "10036"): for a setup wizard's location step, when the owner types their postcode instead of picking one of those nearPostcodes found. For paired devices only.
      */
     get: operations["lookupPostcode"];
     put?: never;
@@ -180,8 +180,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * The UK postcodes nearest a position, such as the one a phone finds for itself.
-     * @description The UK postcodes nearest a position (postcodes.io), nearest first: for a setup's location step on the owner's phone, which asks the phone where it is and sends that here. The owner picks one or types their own (lookupPostcode). A POST, so the position is never part of an address. Nothing about the request or the answer is kept. For paired devices, and on the settings site (APP_HOST) with a person's login instead of a secret.
+     * The UK postcodes or US ZIP codes nearest a position, such as the one a phone finds for itself.
+     * @description The UK postcodes nearest a position (postcodes.io), nearest first, or for a position in the US the US ZIP codes nearest it (five digits, never ZIP+4): for a setup's location step on the owner's phone, which asks the phone where it is and sends that here. The owner picks one or types their own (lookupPostcode). A POST, so the position is never part of an address. Nothing about the request or the answer is kept. For paired devices, and on the settings site (APP_HOST) with a person's login instead of a secret.
      */
     post: operations["nearPostcodes"];
     delete?: never;
@@ -199,7 +199,7 @@ export interface paths {
     };
     /**
      * The stations and stops nearest a position, to show departures from.
-     * @description TfL's stations (the Tube and the rest of its rail) and bus stops near a position, nearest first, as searchStops answers a stop, each with how far it is: for a setup wizard's location step, which offers the stops near the postcode picked (its latitude and longitude). Each result's `value` is the stop as the config's arrivals has it, to add to `arrivals.stops`. Outside TfL's area there are no results; Norway's stops (Entur) may come later, as results of this same shape. For paired devices only.
+     * @description TfL's stations (the Tube and the rest of its rail) and bus stops near a position, nearest first, as searchStops answers a stop, each with how far it is: for a setup wizard's location step, which offers the stops near the postcode picked (its latitude and longitude). Each result's `value` is the stop as the config's arrivals has it, to add to `arrivals.stops`. In New York City, the MTA's subway stations near it (source mta) instead. Elsewhere there are no results; Norway's stops (Entur) may come later, as results of this same shape. For paired devices only.
      */
     get: operations["stopsNear"];
     put?: never;
@@ -443,7 +443,7 @@ export interface paths {
     };
     /**
      * The device's notices.
-     * @description What the store has for the device's notice board: the status of the lines at its TfL stops and the disruptions there, TfL's road disruptions, the Met Office's and the Environment Agency's warnings near a UK postcode, MET Norway's warnings covering a Norwegian one, the UK's bank holidays and, with parcels switched on, its owner's parcels. Each as its provider stored it (DeviceNotices), not worded or judged as notices, but for MET Norway's, narrowed to the warnings about the device's place.
+     * @description What the store has for the device's notice board: the status of the lines at its TfL stops and the disruptions there, TfL's road disruptions, the Met Office's and the Environment Agency's warnings near a UK postcode, MET Norway's warnings covering a Norwegian one, the US National Weather Service's alerts at a US ZIP code, the MTA's subway service alerts about its MTA stations and their lines, the UK's bank holidays and, with parcels switched on, its owner's parcels. Each as its provider stored it (DeviceNotices), not worded or judged as notices, but for MET Norway's and the MTA's, narrowed to those about the device's place or stations.
      */
     get: operations["getNotices"];
     put?: never;
@@ -872,10 +872,10 @@ export interface components {
        * @description Where it's from, as `value.source`.
        * @enum {string}
        */
-      source: "tfl" | "entur";
-      /** @description The town or district it's in, to tell stops of the same name apart; may be empty. */
+      source: "tfl" | "entur" | "mta";
+      /** @description The town or district it's in, to tell stops of the same name apart (a New York station's borough, "Manhattan"); may be empty. */
       area: string;
-      /** @description What it's for, for its icon: tube, metro, tram, rail, water or bus (a bus stop shows its `letter`), or another mode, shown as a bus stop is. */
+      /** @description What it's for, for its icon: tube, metro, subway (New York's), tram, rail, water or bus (a bus stop shows its `letter`), or another mode, shown as a bus stop is. */
       mode: string;
       /** @description Its stop letter or platform code; may be empty. */
       letter: string;
@@ -904,28 +904,28 @@ export interface components {
       /** @description The radius around the position the phone is likely in, in metres; the less sure, the wider the search, within the server's limits. Left out, the server searches its narrowest. */
       accuracy?: number;
     };
-    /** @description A UK postcode near a position (the one nearPostcodes was sent), from postcodes.io's reverse geocoding. */
+    /** @description A UK postcode near a position (the one nearPostcodes was sent), from postcodes.io's reverse geocoding, or a US ZIP code near one in the US. */
     NearbyPostcode: {
-      /** @description The postcode in its canonical form, in capitals with its space ("SE17 2PU"). */
+      /** @description The postcode in its canonical form: a UK one in capitals with its space ("SE17 2PU"), a US ZIP code its five digits ("10036"). */
       postcode: string;
       latitude: number;
       longitude: number;
       /** @description How far its centre is from the position, in metres. */
       distance: number;
       /**
-       * @description The postcode's country (ISO 3166-1 alpha-2); only the UK's, for now.
-       * @constant
+       * @description The postcode's country (ISO 3166-1 alpha-2), GB or US.
+       * @enum {string}
        */
-      country: "GB";
+      country: "GB" | "US";
     };
     /** DepartureStop */
     DepartureStop: {
       /**
-       * @description Who to ask for the stop's departures. tfl is Transport for London; entur is Norway's national journey planner (Ruter and every other Norwegian operator).
+       * @description Who to ask for the stop's departures. tfl is Transport for London; entur is Norway's national journey planner (Ruter and every other Norwegian operator); mta is MTA New York City Transit's subway (its GTFS-realtime feeds, subway only).
        * @enum {string}
        */
-      source: "tfl" | "entur";
-      /** @description The stop's id at its source. A NaPTAN id for tfl (490000077E, 940GZZLUOVL); an NSR StopPlace or Quay for entur (NSR:StopPlace:58381, NSR:Quay:7333). */
+      source: "tfl" | "entur" | "mta";
+      /** @description The stop's id at its source. A NaPTAN id for tfl (490000077E, 940GZZLUOVL); an NSR StopPlace or Quay for entur (NSR:StopPlace:58381, NSR:Quay:7333); for mta, "MTA:" and the station's GTFS parent stop id (MTA:127, Times Sq-42 St), the station both ways, never one direction's platform (127N). */
       id: string;
     };
     /** AppleMusic */
@@ -1115,7 +1115,7 @@ export interface components {
       /** @description Which layout the screen is drawn in, or null for its size's default. Each size of screen has its own layouts, the first its default. A 1872x1404 screen hung portrait has classic (the weather on top, then the stops, Spotify and the notices), masthead (the clock and the weather in a black band across the top), column (the weather down a column beside the stops), lockscreen (a big clock over a card for each panel), timeline (each departure placed by its minute along a line down the middle), board (each route once, with its next three times) and pages (the stops and the rest of the panels on two pages that take turns); hung landscape, sidebar (the clock and the weather in a black sidebar), board (the stops side by side as big departure boards, the weather and the energy chart under them), column (the weather down a column, the stops beside it, then Spotify and the developer panel), focus (each stop's next departure huge, the clock, weather and the rest in a column beside them), newspaper (a front page, the stops, the weather and the notices in columns under a masthead) and pages (as portrait's, side by side in landscape); the 7.5" screens, classic. Hung portrait, both sizes also have the kerbside layouts, the weather in brief over one stop, both big, as track (each route with its departures along a line of the next half hour), ledger (each route once, with the times after the next under where it's going) and queue (every departure on a row of its own). A layout the screen's size doesn't have is drawn as its default. */
       layout: components["schemas"]["Layout"] | null;
     };
-    /** @description A touchscreen's config (ConfigResponse with type touchscreen). It draws itself from it, and saves it from its own settings, as its owner does on the settings site. It is paired by token, so it has no pairing code; it keeps its own time, so it has no time zone or interval; and it plays music itself, so it has no music or other integrations' sections but parcels, whose notices join its notice board, lights, the Home Assistant lights it may control, and podcasts, its NRK Podcasts tab. Its Wi-Fi stays on the device, never here. */
+    /** @description A touchscreen's config (ConfigResponse with type touchscreen). It draws itself from it, and saves it from its own settings, as its owner does on the settings site. It is paired by token, so it has no pairing code; it keeps its own time, so it has no interval, but sets its clock's time zone from its config's; and it plays music itself, so it has no music or other integrations' sections but parcels, whose notices join its notice board, lights, the Home Assistant lights it may control, and podcasts, its NRK Podcasts tab. Its Wi-Fi stays on the device, never here. */
     TouchscreenConfig: {
       /** @constant */
       readonly type: "touchscreen";
@@ -1130,6 +1130,11 @@ export interface components {
        * @enum {string}
        */
       language: "en" | "nb";
+      /**
+       * @description The touchscreen's IANA time zone (Europe/London, Europe/Oslo, America/New_York), for its clock and what counts as today, which it sets its system's to (timedatectl set-timezone). The server's, as an e-paper screen's is: not a section of its own, and answered as the server has it whatever a whole save (putConfig) sends. Null or left out leaves the touchscreen's time zone as it is, so a config from before it was added reads the same.
+       * @default null
+       */
+      timezone: string | null;
       style: components["schemas"]["TouchscreenStyle"];
       display: components["schemas"]["TouchscreenDisplay"];
       lyrics?: components["schemas"]["TouchscreenLyrics"];
@@ -1267,7 +1272,7 @@ export interface components {
       /** @description The place's postcode, or null for no local notices. */
       postcode: string | null;
       /** @description The postcode's country (ISO 3166-1 alpha-2), which decides the local notices, or null with none. */
-      country: ("GB" | "NO") | null;
+      country: ("GB" | "NO" | "US") | null;
       /**
        * @description The household's address, for its bin collection days: only for a Norwegian postcode, and null with none set (or from a broker that predates it).
        * @default null
@@ -1461,15 +1466,15 @@ export interface components {
       /** @description Whole seconds from the start. */
       position_s: number;
     };
-    /** @description The value of v1:departures:<stop id>: a stop's next departures, whatever the country or mode, in the providers' own shape (TfL's and Entur's answers mapped to one). */
+    /** @description The value of v1:departures:<stop id>: a stop's next departures, whatever the country or mode, in the providers' own shape (TfL's, Entur's and the MTA's answers mapped to one). */
     StopDepartures: {
       /** Format: date-time */
       fetched_at: string;
       /** @description The stop's id at its source (DepartureStop's id). */
       stop_id: string;
-      /** @description As the source names it ("Kennington Underground Station"); a reader shortens it as it likes. */
+      /** @description As the source names it ("Kennington Underground Station"; the MTA's GTFS stop name, "Times Sq-42 St"); a reader shortens it as it likes. */
       name: string;
-      /** @description The source's own name for the stop's main mode: TfL's bus or tube; Entur's bus, tram, metro, rail, water... (unknown for a stop that lists none). */
+      /** @description The source's own name for the stop's main mode: TfL's bus or tube; Entur's bus, tram, metro, rail, water... (unknown for a stop that lists none); subway for the MTA's. */
       mode: string;
       /**
        * @description The letter on a London bus stop's flag ("W"), or an Entur quay's code ("2"); null elsewhere.
@@ -1477,7 +1482,7 @@ export interface components {
        */
       stop_letter: string | null;
       /**
-       * @description Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty from TfL.
+       * @description Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty from TfL and the MTA.
        * @default []
        */
       modes: string[];
@@ -1489,8 +1494,9 @@ export interface components {
     };
     /** @description One vehicle due to leave a stop. */
     Departure: {
+      /** @description The line's public code or name ("171", "Northern", "17"); for the MTA, its GTFS route id ("1", "A", "GS", "6X" for the 6's express). */
       line: string;
-      /** @description TfL buses' destination (trimmed at the comma), the Tube's `towards`, Entur's front text. */
+      /** @description TfL buses' destination (trimmed at the comma), the Tube's `towards`, Entur's front text, the MTA trip's last stop's name ("Van Cortlandt Park-242 St"). */
       destination: string;
       /**
        * Format: date-time
@@ -1498,22 +1504,22 @@ export interface components {
        */
       expected_at: string;
       /**
-       * @description The platform or stop pole where the source says: Entur's quay code, TfL's platformName for a Tube train ("Northbound - Platform 1"); null for a TfL bus.
+       * @description The platform or stop pole where the source says: Entur's quay code, TfL's platformName for a Tube train ("Northbound - Platform 1"); null for a TfL bus. For the MTA, the direction's label at the station, as MTA's GTFS stations list has it ("Uptown & The Bronx", "Downtown & Brooklyn"), so a screen can split a station's trains by direction.
        * @default null
        */
       platform: string | null;
       /**
-       * @description The source's id for the vehicle, the same from one fetch to the next, so a screen can follow it as predictions reorder: TfL's vehicleId (a bus's registration, a train's set number); null where the source has none (Entur).
+       * @description The source's id for the vehicle, the same from one fetch to the next, so a screen can follow it as predictions reorder: TfL's vehicleId (a bus's registration, a train's set number), the MTA's GTFS-realtime trip id; null where the source has none (Entur).
        * @default null
        */
       vehicle_id: string | null;
       /**
-       * @description Its mode where a stop serves several (Entur's metro or tram at Majorstuen); null from TfL, whose stops serve one (the stop's `mode`).
+       * @description Its mode where a stop serves several (Entur's metro or tram at Majorstuen); subway from the MTA; null from TfL, whose stops serve one (the stop's `mode`).
        * @default null
        */
       mode: string | null;
       /**
-       * @description Whether `expected_at` is only the timetable's time, with no live prediction behind it: an Entur call with `realtime` false, or a TfL train or bus from the line's timetable, which the TfL provider adds while TfL predicts nothing for that line at the stop (the first trains of the morning, before the line opens).
+       * @description Whether `expected_at` is only the timetable's time, with no live prediction behind it: an Entur call with `realtime` false, or a TfL train or bus from the line's timetable, which the TfL provider adds while TfL predicts nothing for that line at the stop (the first trains of the morning, before the line opens). False from the MTA, as its GTFS-realtime feeds' times are its predictions.
        * @default false
        */
       scheduled: boolean;
@@ -1712,12 +1718,13 @@ export interface components {
        */
       location: components["schemas"]["Postcode"] | null;
     };
-    /** @description Where a postcode is, in the fields of postcodes.io's /postcodes/{postcode} the notice board uses. A Norwegian postcode's is made from Kartverket's address search in the same fields: its first address's point, Norway as its country, and its municipality as its admin_district. */
+    /** @description Where a postcode is, in the fields of postcodes.io's /postcodes/{postcode} the notice board uses. A Norwegian postcode's is made from Kartverket's address search in the same fields: its first address's point, Norway as its country, and its municipality as its admin_district. A US ZIP code's likewise: its centre, United States as its country, and its county as its admin_district. */
     Postcode: {
+      /** @description In its canonical form ("SE17 3LL", "0150", or a US ZIP code's five digits, "10036"). */
       postcode: string;
       latitude: number;
       longitude: number;
-      /** @description "England", "Scotland", "Wales", "Northern Ireland", or "Norway": which of the UK's bank holidays, flood warnings and weather warnings apply. */
+      /** @description "England", "Scotland", "Wales", "Northern Ireland", "Norway", or "United States": which of the UK's bank holidays, flood warnings and weather warnings apply, or MET Norway's or the US National Weather Service's. */
       country: string;
       /**
        * @description The English region ("London", "South East"); null outside England.
@@ -1725,7 +1732,7 @@ export interface components {
        */
       region: string | null;
       /**
-       * @description The local authority ("Southwark"; in Scotland, the council area), or the municipality in Norway.
+       * @description The local authority ("Southwark"; in Scotland, the council area), the municipality in Norway, or the county in the US ("New York County", Manhattan).
        * @default null
        */
       admin_district: string | null;
@@ -1784,6 +1791,107 @@ export interface components {
       /** @description current.json?lang=en, in English, for every other screen. */
       en: Record<string, never>;
     };
+    /** @description The value of v1:notices:nws:<place>: the US National Weather Service's alerts in effect at a US ZIP code's place as of fetched_at, api.weather.gov's /alerts/active?point=<latitude>,<longitude> for its location (v1:location:<place>), each Feature's properties kept to those the notice board uses. A place with no alerts is still written, with none. */
+    StoredNwsAlerts: {
+      /** Format: date-time */
+      fetched_at: string;
+      /** @description The ZIP code as the broker subscribed it ("10036"). */
+      postcode: string;
+      /** @description The alerts in NWS's order; empty when there are none. */
+      alerts: components["schemas"]["NwsAlert"][];
+    };
+    /** @description One of the National Weather Service's alerts: the properties of one Feature of /alerts/active the notice board reads, under NWS's own names (its CAP fields). */
+    NwsAlert: {
+      /** @description The alert's id ("urn:oid:2.49.0.1.840.0.f3b2..."), the same from one fetch to the next. */
+      id: string;
+      /** @description What kind of alert it is ("Winter Storm Warning", "Heat Advisory", "Flood Watch"). */
+      event: string;
+      /**
+       * @description NWS's one line about it ("Winter Storm Warning issued December 1 at 3:12PM EST until ...").
+       * @default null
+       */
+      headline: string | null;
+      /**
+       * @description CAP's severity, as NWS gives it.
+       * @enum {string}
+       */
+      severity: "Extreme" | "Severe" | "Moderate" | "Minor" | "Unknown";
+      /**
+       * @description CAP's urgency, as NWS gives it.
+       * @enum {string}
+       */
+      urgency: "Immediate" | "Expected" | "Future" | "Past" | "Unknown";
+      /**
+       * @description When the hazard is expected to begin; null when NWS gives none.
+       * @default null
+       */
+      onset: string | null;
+      /**
+       * @description When the hazard is expected to end; null when NWS gives none (until further notice).
+       * @default null
+       */
+      ends: string | null;
+      /**
+       * @description When this message of the alert expires (it may be renewed or updated before then).
+       * @default null
+       */
+      expires: string | null;
+      /** @description The areas it covers, in NWS's words ("New York (Manhattan); Bronx; Kings (Brooklyn)"). */
+      areaDesc: string;
+      /**
+       * @description NWS's text about it, as it comes (paragraphs separated by blank lines, often in capitals).
+       * @default null
+       */
+      description: string | null;
+      /**
+       * @description What to do, in NWS's words; null when it gives none.
+       * @default null
+       */
+      instruction: string | null;
+    };
+    /** @description The value of v1:notices:mta-alerts: MTA New York City Transit's subway service alerts as of fetched_at, from its camsys/subway-alerts.json GTFS-realtime feed: one MtaAlert per FeedEntity, each kept to what the notice board uses, in the feed's order, for the whole subway. Planned work is included, with its active periods; a reader picks out what's active now. */
+    StoredMtaAlerts: {
+      /** Format: date-time */
+      fetched_at: string;
+      /** @description The feed's alerts in its order; empty when there are none. */
+      alerts: components["schemas"]["MtaAlert"][];
+    };
+    /** @description One of the MTA's subway alerts: a GTFS-realtime Alert and its FeedEntity's id, its informed entities split into the routes and the stops they name, and its texts' English translations. */
+    MtaAlert: {
+      /** @description The FeedEntity's id ("lmm:alert:449781", "lmm:planned_work:23815"), the same from fetch to fetch. */
+      id: string;
+      /**
+       * @description The MTA's own kind of alert, its Mercury extension's alert_type ("Delays", "Part Suspended", "Planned - Stops Skipped", "Station Notice"); null when it gives none.
+       * @default null
+       */
+      alert_type: string | null;
+      /** @description The GTFS route ids its informed entities name ("1", "A", "GS", "6X"), each once, in the feed's order; empty for an alert about stations only. */
+      route_ids: string[];
+      /** @description The GTFS stop ids its informed entities name, as the feed has them: a station's parent stop id ("127") or one direction's platform ("127N", "127S"), each once, in the feed's order; empty for an alert about whole lines. A platform's is about its station's, the id without its N or S, so either is about the DepartureStop MTA:127. */
+      stop_ids: string[];
+      /** @description The header's English plain text (its "en" translation, not "en-html"); the alert's one line. */
+      header_text: string;
+      /**
+       * @description The description's English plain text; null when it has none.
+       * @default null
+       */
+      description_text: string | null;
+      /** @description When it's in force, its active_period in the feed's order; empty for always (until it leaves the feed). */
+      active_periods: components["schemas"]["MtaActivePeriod"][];
+    };
+    /** @description One of an MTA alert's periods in force (a GTFS-realtime TimeRange), its POSIX times as date-times. */
+    MtaActivePeriod: {
+      /**
+       * @description When it starts; null for since before the feed says.
+       * @default null
+       */
+      start: string | null;
+      /**
+       * @description When it ends; null for until further notice.
+       * @default null
+       */
+      end: string | null;
+    };
     /** @description One event of getFeed's stream, by its name: `weather` with a DeviceWeather, `arrivals` with a DeviceArrivals or `notices` with a DeviceNotices, or `podcasts` with a StoredPodcasts (getPodcasts'), each what that route would answer at the time. On the wire it is the event's `event:` line and its data as one `data:` line of JSON. */
     DeviceFeedEvent:
       | {
@@ -1827,17 +1935,17 @@ export interface components {
     /** @description One of a device's stops, and its departures as v1:departures:<stop id> has them. */
     StopArrivals: {
       /** @enum {string} */
-      source: "tfl" | "entur";
+      source: "tfl" | "entur" | "mta";
       id: string;
       /** @description The stop's departures, or null with none stored (its provider is down, or the stop is new). */
       departures: components["schemas"]["StopDepartures"] | null;
     };
-    /** @description A device's notices (getNotices), as the store has them: what the notice board makes its notices from, not the notices themselves. A source that doesn't apply to the device is empty or null (TfL's for a device with no TfL stops, Entur's for one with no Entur stops; the Met Office's, TfL's roads, the flood warnings and the bank holidays for one whose postcode isn't a UK one, MET Norway's warnings for one whose postcode isn't a Norwegian one), as is one with nothing stored. */
+    /** @description A device's notices (getNotices), as the store has them: what the notice board makes its notices from, not the notices themselves. A source that doesn't apply to the device is empty or null (TfL's for a device with no TfL stops, Entur's for one with no Entur stops; the Met Office's, TfL's roads, the flood warnings and the bank holidays for one whose postcode isn't a UK one, MET Norway's warnings for one whose postcode isn't a Norwegian one, the National Weather Service's for one whose postcode isn't a US ZIP code, the MTA's alerts for one with no MTA stops), as is one with nothing stored. */
     DeviceNotices: {
       /** @description The config's notice_board.postcode. */
       postcode: string | null;
       /** @description The config's notice_board.country. */
-      country: ("GB" | "NO") | null;
+      country: ("GB" | "NO" | "US") | null;
       /** @description Each of the device's TfL stops, in the owner's order. */
       tfl_stops: components["schemas"]["TflStopNotices"][];
       tfl_roads: components["schemas"]["StoredRoadDisruptions"] | null;
@@ -1871,6 +1979,16 @@ export interface components {
        * @default null
        */
       bins: components["schemas"]["StoredBinCollections"] | null;
+      /**
+       * @description The US National Weather Service's alerts at the postcode's place, for a device with a US ZIP code: what the NWS provider stored for it (v1:notices:nws:<place>), as it came. The device words those in effect (by `onset`, `ends` and `expires`) as its notices. Null for any other device, or with none stored; a place with no alerts has none. Null from a server that predates it, too.
+       * @default null
+       */
+      nws: components["schemas"]["StoredNwsAlerts"] | null;
+      /**
+       * @description The MTA's subway service alerts about the device's stations, for a device with an MTA stop: what the MTA alerts provider stored for the whole subway (v1:notices:mta-alerts), narrowed by the server to the alerts whose stop_ids name one of the device's MTA stations (MTA:127 for "127", "127N" or "127S") or whose route_ids name a line that stops at one of them, as they came, in the feed's order. The device picks out those active now (active_periods) and words them as its notices. Null for any other device, or with none stored; a device whose stations have no alerts has none. Null from a server that predates it, too.
+       * @default null
+       */
+      mta_alerts: components["schemas"]["StoredMtaAlerts"] | null;
     };
     /** @description An Entur stop's situations, null with none stored. */
     EnturStopNotices: {
@@ -2006,6 +2124,11 @@ export type FloodWarning = components["schemas"]["FloodWarning"];
 export type StoredBinCollections = components["schemas"]["StoredBinCollections"];
 export type BinCollection = components["schemas"]["BinCollection"];
 export type StoredMetAlerts = components["schemas"]["StoredMetAlerts"];
+export type StoredNwsAlerts = components["schemas"]["StoredNwsAlerts"];
+export type NwsAlert = components["schemas"]["NwsAlert"];
+export type StoredMtaAlerts = components["schemas"]["StoredMtaAlerts"];
+export type MtaAlert = components["schemas"]["MtaAlert"];
+export type MtaActivePeriod = components["schemas"]["MtaActivePeriod"];
 export type DeviceFeedEvent = components["schemas"]["DeviceFeedEvent"];
 export type DeviceWeather = components["schemas"]["DeviceWeather"];
 export type DeviceArrivals = components["schemas"]["DeviceArrivals"];
@@ -2283,7 +2406,7 @@ export interface operations {
           "application/json": components["schemas"]["ConfigResponse"];
         };
       };
-      /** @description A value the section's schema doesn't allow, or that makes a config the device type's schema doesn't: an unknown weather key, a postcode that isn't a UK or Norwegian one, a stop whose source isn't its id's; or, on the settings site, no `device_id`. */
+      /** @description A value the section's schema doesn't allow, or that makes a config the device type's schema doesn't: an unknown weather key, a postcode that isn't a UK, Norwegian or US one, a stop whose source isn't its id's; or, on the settings site, no `device_id`. */
       400: {
         headers: {
           [name: string]: unknown;
@@ -2502,7 +2625,7 @@ export interface operations {
           "application/json": components["schemas"]["Postcode"];
         };
       };
-      /** @description No `postcode`, or one that isn't in a UK or Norwegian postcode's format. */
+      /** @description No `postcode`, or one that isn't in a UK or Norwegian postcode's format or a US ZIP code's (five digits, or ZIP+4's five, a hyphen and four). */
       400: {
         headers: {
           [name: string]: unknown;
@@ -2538,7 +2661,7 @@ export interface operations {
           };
         };
       };
-      /** @description postcodes.io or Kartverket couldn't be asked, or failed. */
+      /** @description postcodes.io, Kartverket or the ZIP code lookup couldn't be asked, or failed. */
       502: {
         headers: {
           [name: string]: unknown;
@@ -2564,7 +2687,7 @@ export interface operations {
       };
     };
     responses: {
-      /** @description The postcodes nearest the position, nearest first, possibly none (outside the UK, say). */
+      /** @description The postcodes nearest the position, nearest first, possibly none (outside the UK and the US, say). */
       200: {
         headers: {
           [name: string]: unknown;
@@ -2573,7 +2696,7 @@ export interface operations {
           "application/json": components["schemas"]["NearbyPostcode"][];
         };
       };
-      /** @description A body that isn't a NearPostcodesRequest. */
+      /** @description A body that isn't a NearPostcodesRequest: a position, never a UK postcode or US ZIP code itself. */
       400: {
         headers: {
           [name: string]: unknown;
@@ -2598,7 +2721,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description postcodes.io couldn't be asked, or failed. */
+      /** @description postcodes.io (or, in the US, the ZIP code lookup) couldn't be asked, or failed. */
       502: {
         headers: {
           [name: string]: unknown;
