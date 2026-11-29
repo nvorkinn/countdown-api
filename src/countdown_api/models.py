@@ -384,7 +384,7 @@ class StopDepartures(BaseModel):
     )
     modes: list[str] | None = Field(
         default=None,
-        description="Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty from TfL and the MTA.",
+        description="Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty elsewhere.",
     )
     departures: list[Departure] | None = Field(default=None, description="Soonest first; empty when nothing is due.")
 
@@ -726,7 +726,7 @@ class MtaAlert(BaseModel):
     """
 
     id: str = Field(
-        description='The FeedEntity\'s id ("lmm:alert:449781", "lmm:planned_work:23815"), the same from fetch to fetch.',
+        description='The FeedEntity\'s id ("lmm:alert:449781", "lmm:planned_work:23815"), the same each fetch.',
     )
     alert_type: str | None = Field(
         default=None,
@@ -757,7 +757,7 @@ class MtaAlert(BaseModel):
         description="The description's English plain text; null when it has none.",
     )
     active_periods: list[MtaActivePeriod] = Field(
-        description="When it's in force, its active_period in the feed's order; empty for always (until it leaves the feed).",
+        description="When it's in force (its active_period), in the feed's order; empty for always.",
     )
 
 

@@ -3742,7 +3742,7 @@ $defs:
           type: string
         default: []
         description: >-
-          Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty from TfL and the MTA.
+          Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty elsewhere.
       departures:
         type: array
         items:
@@ -4508,7 +4508,7 @@ $defs:
     properties:
       id:
         type: string
-        description: The FeedEntity's id ("lmm:alert:449781", "lmm:planned_work:23815"), the same from fetch to fetch.
+        description: The FeedEntity's id ("lmm:alert:449781", "lmm:planned_work:23815"), the same each fetch.
       alert_type:
         anyOf:
         - type: string
@@ -4547,7 +4547,7 @@ $defs:
         items:
           $ref: '#/$defs/MtaActivePeriod'
         description: >-
-          When it's in force, its active_period in the feed's order; empty for always (until it leaves the feed).
+          When it's in force (its active_period), in the feed's order; empty for always.
     required:
     - id
     - route_ids

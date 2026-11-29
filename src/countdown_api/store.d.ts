@@ -1482,7 +1482,7 @@ export interface components {
        */
       stop_letter: string | null;
       /**
-       * @description Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty from TfL and the MTA.
+       * @description Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty elsewhere.
        * @default []
        */
       modes: string[];
@@ -1858,7 +1858,7 @@ export interface components {
     };
     /** @description One of the MTA's subway alerts: a GTFS-realtime Alert and its FeedEntity's id, its informed entities split into the routes and the stops they name, and its texts' English translations. */
     MtaAlert: {
-      /** @description The FeedEntity's id ("lmm:alert:449781", "lmm:planned_work:23815"), the same from fetch to fetch. */
+      /** @description The FeedEntity's id ("lmm:alert:449781", "lmm:planned_work:23815"), the same each fetch. */
       id: string;
       /**
        * @description The MTA's own kind of alert, its Mercury extension's alert_type ("Delays", "Part Suspended", "Planned - Stops Skipped", "Station Notice"); null when it gives none.
@@ -1876,7 +1876,7 @@ export interface components {
        * @default null
        */
       description_text: string | null;
-      /** @description When it's in force, its active_period in the feed's order; empty for always (until it leaves the feed). */
+      /** @description When it's in force (its active_period), in the feed's order; empty for always. */
       active_periods: components["schemas"]["MtaActivePeriod"][];
     };
     /** @description One of an MTA alert's periods in force (a GTFS-realtime TimeRange), its POSIX times as date-times. */
