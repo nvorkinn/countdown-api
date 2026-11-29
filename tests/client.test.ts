@@ -6,21 +6,27 @@ import {
   type Client,
   connectParcelPageUrl,
   createSoloistKeyCode,
+  deleteClip,
   deleteSoloistKey,
   deviceSettingsPageUrl,
   getBackgroundImageUrl,
+  getClipMedia,
   getConfig,
   getFeedUrl,
   getSetup,
   getSoloistKey,
+  listClipRecipients,
+  listClips,
   listSoloistKeys,
   lookupPostcode,
+  markClipHeard,
   nearPostcodes,
   putConfig,
   registerDevice,
   registerTouchscreenUrl,
   reportSetup,
   saveSoloistKeyPageUrl,
+  sendClip,
   stopsNear,
 } from "../src/countdown_api/client.ts";
 
@@ -38,9 +44,10 @@ function fakeServer(status: number, body: unknown, contentType = "application/js
       url: String(input),
       method: init.method,
       headers: new Headers(init.headers),
-      body: init.body === undefined ? undefined : JSON.parse(String(init.body)),
+      // A multipart form as the FormData it is, else the JSON sent.
+      body: init.body === undefined || init.body instanceof FormData ? init.body : JSON.parse(String(init.body)),
     });
-    const text = typeof body === "string" ? body : JSON.stringify(body);
+    const text = typeof body === "string" || body instanceof Blob ? body : JSON.stringify(body);
     // A 204 has no body, and Response refuses one.
     return new Response(status === 204 ? null : text, { status, headers: { "Content-Type": contentType } });
   };
@@ -199,4 +206,65 @@ test("a position a phone found is sent in the body, never in the address", async
   assert.equal(near.sent[0]?.method, "POST");
   assert.equal(near.sent[0]?.url, "https://api.example.com/api/postcodes/near");
   assert.deepEqual(near.sent[0]?.body, position);
+});
+
+test("a clip goes as a multipart form, a part per recipient, with the file as a Blob", async () => {
+  const sent = { sent_to: ["1b2c3d4e5f60", "2c3d4e5f6071"] };
+  const server = fakeServer(201, sent);
+  const file = new Blob([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], { type: "video/webm" });
+  const { data, response } = await sendClip(server.client, {
+    file,
+    kind: "video",
+    duration_ms: 42850,
+    recipients: ["1b2c3d4e5f60", "2c3d4e5f6071"],
+  });
+  assert.equal(response.status, 201);
+  assert.deepEqual(data, sent);
+  assert.equal(server.sent[0]?.method, "POST");
+  assert.equal(server.sent[0]?.url, "https://api.example.com/api/devices/clips");
+  assert.equal(server.sent[0]?.headers.get("Authorization"), "Bearer s3cret-s3cret-s3cret");
+  // fetch writes the multipart Content-Type itself, with its boundary.
+  assert.equal(server.sent[0]?.headers.get("Content-Type"), null);
+  const form = server.sent[0]?.body as FormData;
+  assert.equal(form.get("kind"), "video");
+  assert.equal(form.get("duration_ms"), "42850");
+  assert.deepEqual(form.getAll("recipients"), ["1b2c3d4e5f60", "2c3d4e5f6071"]);
+  const part = form.get("file") as Blob;
+  assert.equal(part.type, "video/webm");
+  assert.deepEqual(new Uint8Array(await part.arrayBuffer()), new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]));
+});
+
+test("the inbox and recipients are JSON, and a clip's file is answered as a Blob", async () => {
+  const recipients = fakeServer(200, { tablets: [] });
+  assert.deepEqual((await listClipRecipients(recipients.client)).data, { tablets: [] });
+  assert.equal(recipients.sent[0]?.url, "https://api.example.com/api/devices/clips/recipients");
+
+  const inbox = fakeServer(200, { clips: [] });
+  assert.deepEqual((await listClips(inbox.client)).data, { clips: [] });
+  assert.equal(inbox.sent[0]?.url, "https://api.example.com/api/devices/clips");
+  assert.equal(inbox.sent[0]?.method, "GET");
+
+  const bytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]);
+  const media = fakeServer(200, new Blob([bytes]), "audio/webm");
+  const { data } = await getClipMedia(media.client, { id: "7e3b5d1f9a2c4e6b8d0f1a3c5e7b9d2f" });
+  assert.ok(data instanceof Blob);
+  assert.equal(data.type, "audio/webm");
+  assert.deepEqual(new Uint8Array(await data.arrayBuffer()), bytes);
+  assert.equal(media.sent[0]?.url, "https://api.example.com/api/devices/clips/7e3b5d1f9a2c4e6b8d0f1a3c5e7b9d2f/media");
+  assert.equal(media.sent[0]?.headers.get("Authorization"), "Bearer s3cret-s3cret-s3cret");
+
+  const gone = fakeServer(404, { error: "no such clip" });
+  assert.deepEqual((await getClipMedia(gone.client, { id: "x" })).error, { error: "no such clip" });
+});
+
+test("a clip is marked heard and deleted by its id", async () => {
+  const heard = fakeServer(204, "");
+  assert.equal((await markClipHeard(heard.client, { id: "c1f0a9e2b7d34c5e8f6a1b2c3d4e5f60" })).response.status, 204);
+  assert.equal(heard.sent[0]?.method, "POST");
+  assert.equal(heard.sent[0]?.url, "https://api.example.com/api/devices/clips/c1f0a9e2b7d34c5e8f6a1b2c3d4e5f60/heard");
+
+  const deleted = fakeServer(204, "");
+  assert.equal((await deleteClip(deleted.client, { id: "c1f0a9e2b7d34c5e8f6a1b2c3d4e5f60" })).response.status, 204);
+  assert.equal(deleted.sent[0]?.method, "DELETE");
+  assert.equal(deleted.sent[0]?.url, "https://api.example.com/api/devices/clips/c1f0a9e2b7d34c5e8f6a1b2c3d4e5f60");
 });

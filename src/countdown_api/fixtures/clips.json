@@ -1,0 +1,64 @@
+{
+  "about": "Tablet clips, for a touchscreen (touchscreen.json's, 0a1b2c3d4e5f, named Living room) and the touchscreens it sends voice and video clips to. What GET /api/devices/clips/recipients answers it (`recipients`: every other paired touchscreen, by name, case-insensitively; one has no name of its own, so it's \"Screen\" and the start of its id), the fields of the multipart form it sends with POST /api/devices/clips, beside the WebM file itself (`send`: a part each, and a `recipients` part per recipient), and what that answers (`sent`). What GET /api/devices/clips answers it (`inbox`: newest first, a video clip not yet heard and a voice clip heard, each expiring 7 days after it was sent, at `now`) and with nothing in it (`empty_inbox`), and the path parameters GET /api/devices/clips/{id}/media, POST /api/devices/clips/{id}/heard and DELETE /api/devices/clips/{id} take for its first clip (`clip_path`), whose file is answered as `video/webm` (`media_content_type`). The touchscreen's tests check its client against these, and the broker's tests its routes. Nothing here is real: no real device, name or clip. The store contract's canonical example (countdown-api's countdown_api/fixtures), which every consumer's tests read: change it there.",
+  "device_id": "0a1b2c3d4e5f",
+  "recipients": {
+    "tablets": [
+      {
+        "device_id": "3d4e5f607182",
+        "name": "hallway"
+      },
+      {
+        "device_id": "1b2c3d4e5f60",
+        "name": "Kitchen"
+      },
+      {
+        "device_id": "2c3d4e5f6071",
+        "name": "Screen 2c3d4e"
+      }
+    ]
+  },
+  "send": {
+    "kind": "video",
+    "duration_ms": 42850,
+    "recipients": ["1b2c3d4e5f60", "2c3d4e5f6071"]
+  },
+  "sent": {
+    "sent_to": ["1b2c3d4e5f60", "2c3d4e5f6071"]
+  },
+  "now": "2026-11-29T18:00:00+00:00",
+  "inbox": {
+    "clips": [
+      {
+        "id": "c1f0a9e2b7d34c5e8f6a1b2c3d4e5f60",
+        "from": {
+          "device_id": "1b2c3d4e5f60",
+          "name": "Kitchen"
+        },
+        "kind": "video",
+        "duration_ms": 42850,
+        "sent_at": "2026-11-29T17:45:12+00:00",
+        "expires_at": "2026-12-06T17:45:12+00:00",
+        "heard": false
+      },
+      {
+        "id": "7e3b5d1f9a2c4e6b8d0f1a3c5e7b9d2f",
+        "from": {
+          "device_id": "3d4e5f607182",
+          "name": "hallway"
+        },
+        "kind": "audio",
+        "duration_ms": 8320,
+        "sent_at": "2026-11-26T08:03:40+00:00",
+        "expires_at": "2026-12-03T08:03:40+00:00",
+        "heard": true
+      }
+    ]
+  },
+  "empty_inbox": {
+    "clips": []
+  },
+  "clip_path": {
+    "id": "c1f0a9e2b7d34c5e8f6a1b2c3d4e5f60"
+  },
+  "media_content_type": "video/webm"
+}

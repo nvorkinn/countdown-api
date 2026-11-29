@@ -156,8 +156,141 @@ class BinCollection(BaseModel):
     dates: list[date] = Field(description="The collection days ahead, earliest first, as local dates.")
 
 
+ClipDurationMs = Annotated[int, Field(ge=1, le=61000)]
+"""A clip's length in whole milliseconds, as the touchscreen that recorded it measured it: at most 60
+s, with a second's allowance for a recorder that stops a little late.
+"""
+
+
+ClipId = Annotated[str, Field(pattern="^[A-Za-z0-9_-]{1,64}$")]
+"""A clip in one touchscreen's inbox, as listClips names it: the server's own id, which a touchscreen
+only sends back (getClipMedia, markClipHeard, deleteClip) and never reads anything into. The same
+clip sent to two touchscreens has a different id in each one's inbox.
+"""
+
+
+ClipKind = Literal["audio", "video"]
+"""A voice clip (`audio`: WebM with Opus, `audio/webm`) or a video clip (`video`: WebM with VP8 or VP9
+and Opus, `video/webm`).
+"""
+
+
 DeviceId = Annotated[str, Field(pattern="^[0-9a-f]{12}$")]
 """A device's id, 12 hex digits (six random bytes), as the broker registered it."""
+
+
+class ClipTablet(BaseModel):
+    """The ``ClipTablet`` object.
+
+    A touchscreen as clips name it, as a recipient (ClipRecipients) or as a clip's sender (Clip).
+    """
+
+    device_id: DeviceId = Field(
+        description="A device's id, 12 hex digits (six random bytes), as the broker registered it.",
+    )
+    name: Annotated[str, Field(min_length=1)] = Field(
+        description=(
+            'What the settings site calls it: the name its owner gave it, else its owner\'s slug for it, else "Screen" '
+            "and the start of its device id. Never empty."
+        ),
+    )
+
+
+class Clip(BaseModel):
+    """A clip in a touchscreen's inbox (ClipInbox)."""
+
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+    id: ClipId = Field(
+        description=(
+            "A clip in one touchscreen's inbox, as listClips names it: the server's own id, which a touchscreen only "
+            "sends back (getClipMedia, markClipHeard, deleteClip) and never reads anything into. The same clip sent to"
+            " two touchscreens has a different id in each one's inbox."
+        ),
+    )
+    from_: ClipTablet = Field(
+        alias="from",
+        description="A touchscreen as clips name it, as a recipient (ClipRecipients) or as a clip's sender (Clip).",
+    )
+    kind: ClipKind = Field(
+        description=(
+            "A voice clip (`audio`: WebM with Opus, `audio/webm`) or a video clip (`video`: WebM with VP8 or VP9 and "
+            "Opus, `video/webm`)."
+        ),
+    )
+    duration_ms: ClipDurationMs = Field(
+        description=(
+            "A clip's length in whole milliseconds, as the touchscreen that recorded it measured it: at most 60 s, "
+            "with a second's allowance for a recorder that stops a little late."
+        ),
+    )
+    sent_at: datetime = Field(description="When the server took it (sendClip), with its offset.")
+    expires_at: datetime = Field(description="When it's gone from the inbox, file and all, 7 days after `sent_at`.")
+    heard: bool = Field(description="Whether this touchscreen has marked it heard (markClipHeard); false is unread.")
+
+
+class ClipInbox(BaseModel):
+    """The ``ClipInbox`` object.
+
+    A touchscreen's inbox (listClips): the clips sent to it that haven't expired and it hasn't deleted.
+    """
+
+    clips: list[Clip] = Field(description="Newest first (by `sent_at`); empty when there are none.")
+
+
+ClipMedia = bytes
+"""A clip's WebM file, its own bytes as they were sent (getClipMedia)."""
+
+
+class ClipRecipients(BaseModel):
+    """The ``ClipRecipients`` object.
+
+    The touchscreens a clip can be sent to (listClipRecipients): every other paired touchscreen on the
+    server.
+    """
+
+    tablets: list[ClipTablet] = Field(description="Sorted by name, case-insensitively; empty when there is no other.")
+
+
+class ClipSent(BaseModel):
+    """What sendClip answers once the clip is in each recipient's inbox."""
+
+    sent_to: Annotated[list[DeviceId], Field(min_length=1)] = Field(
+        description="The recipients it went to, in the order they were sent; all of them.",
+    )
+
+
+class ClipUpload(BaseModel):
+    """The ``ClipUpload`` object.
+
+    What sendClip takes, as a multipart/form-data form: a part per field, and a `recipients` part per
+    recipient.
+    """
+
+    file: bytes = Field(
+        description=(
+            "The clip, a WebM file as the touchscreen's MediaRecorder wrote it (`audio/webm` or `video/webm`, as "
+            "`kind` says), at most 20 MB (20,000,000 bytes)."
+        ),
+    )
+    kind: ClipKind = Field(
+        description=(
+            "A voice clip (`audio`: WebM with Opus, `audio/webm`) or a video clip (`video`: WebM with VP8 or VP9 and "
+            "Opus, `video/webm`)."
+        ),
+    )
+    duration_ms: ClipDurationMs = Field(
+        description=(
+            "A clip's length in whole milliseconds, as the touchscreen that recorded it measured it: at most 60 s, "
+            "with a second's allowance for a recorder that stops a little late."
+        ),
+    )
+    recipients: Annotated[list[DeviceId], Field(min_length=1)] = Field(
+        description=(
+            "The device id of each touchscreen it goes to, one `recipients` part each, every one from "
+            "listClipRecipients."
+        ),
+    )
 
 
 DeviceType = Literal["epaper", "touchscreen"]
