@@ -201,8 +201,7 @@ def test_weather_keys_are_weather_keys() -> None:
 
 def test_subscriptions_are_a_set_per_source_and_an_empty_nudge() -> None:
     example = fixtures.load("subscriptions.json")
-    # None of the three devices has an MTA stop, so v1:sub:mta, which nothing wants, is no key at all.
-    assert set(example["sets"]) == {keys.subscription(source) for source in keys.SOURCES if source != keys.MTA}
+    assert set(example["sets"]) == {keys.subscription(source) for source in keys.SOURCES}
     for members in example["sets"].values():
         check("Subscription", members)
     assert example["channel"] == keys.SUB_CHANGED
