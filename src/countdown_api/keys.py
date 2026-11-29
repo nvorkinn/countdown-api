@@ -748,7 +748,8 @@ NWS_TTL_S = 1800
 # as the feed answers for the whole network at once.
 # A Redis string of models.StoredMtaAlerts (json), with a TTL of 600 s.
 # Written by countdown's MTA alerts provider, while any stop is in v1:sub:mta. Read by the notice board, and the
-# broker's getNotices, each picking out the alerts about its own MTA stations and the lines that serve them.
+# broker's getNotices, each picking out the alerts in force about its own MTA stations: those naming one of them, or
+# naming no stop and one of the lines that stop at them.
 # Example: countdown_api.fixtures, mta_alerts.json.
 MTA_ALERTS = "v1:notices:mta-alerts"
 

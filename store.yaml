@@ -547,8 +547,8 @@ keys:
     ttl_s: 600
     written_by: countdown's MTA alerts provider, while any stop is in v1:sub:mta
     read_by: >-
-      the notice board, and the broker's getNotices, each picking out the alerts about its own MTA stations and the
-      lines that serve them
+      the notice board, and the broker's getNotices, each picking out the alerts in force about its own MTA stations:
+      those naming one of them, or naming no stop and one of the lines that stop at them
     examples: [mta_alerts.json]
     description: >-
       MTA New York City Transit's subway service alerts (its camsys/subway-alerts.json GTFS-realtime feed) for the
@@ -4973,12 +4973,14 @@ $defs:
         - type: 'null'
         default: null
         description: >-
-          The MTA's subway service alerts about the device's stations, for a device with an MTA stop: what the MTA
-          alerts provider stored for the whole subway (v1:notices:mta-alerts), narrowed by the server to the alerts
-          whose stop_ids name one of the device's MTA stations (MTA:127 for "127", "127N" or "127S") or whose
-          route_ids name a line that stops at one of them, as they came, in the feed's order. The device picks out
-          those active now (active_periods) and words them as its notices. Null for any other device, or with none
-          stored; a device whose stations have no alerts has none. Null from a server that predates it, too.
+          The MTA's subway service alerts in force about the device's stations, for a device with an MTA stop: what
+          the MTA alerts provider stored for the whole subway (v1:notices:mta-alerts), narrowed by the server, in the
+          feed's order. An alert that names stops is kept only when one of its stop_ids, its N or S suffix stripped,
+          is one of the device's MTA stations (MTA:127 for "127", "127N" or "127S"); one that names no stop is
+          line-wide, and is kept when one of its route_ids is a line that stops at one of them. Only those in force
+          are kept: with no active_periods, or with one that has started (or starts within 10 minutes) and hasn't
+          ended. The device words them as its notices. Null for any other device, or with none stored; a device
+          whose stations have no alerts in force has none. Null from a server that predates it, too.
     required:
     - postcode
     - country
