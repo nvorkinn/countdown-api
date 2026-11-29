@@ -1985,7 +1985,7 @@ export interface components {
        */
       nws: components["schemas"]["StoredNwsAlerts"] | null;
       /**
-       * @description The MTA's subway service alerts about the device's stations, for a device with an MTA stop: what the MTA alerts provider stored for the whole subway (v1:notices:mta-alerts), narrowed by the server to the alerts whose stop_ids name one of the device's MTA stations (MTA:127 for "127", "127N" or "127S") or whose route_ids name a line that stops at one of them, as they came, in the feed's order. The device picks out those active now (active_periods) and words them as its notices. Null for any other device, or with none stored; a device whose stations have no alerts has none. Null from a server that predates it, too.
+       * @description The MTA's subway service alerts in force about the device's stations, for a device with an MTA stop: what the MTA alerts provider stored for the whole subway (v1:notices:mta-alerts), narrowed by the server, in the feed's order. An alert that names stops is kept only when one of its stop_ids, its N or S suffix stripped, is one of the device's MTA stations (MTA:127 for "127", "127N" or "127S"); one that names no stop is line-wide, and is kept when one of its route_ids is a line that stops at one of them. Only those in force are kept: with no active_periods, or with one that has started (or starts within 10 minutes) and hasn't ended. The device words them as its notices. Null for any other device, or with none stored; a device whose stations have no alerts in force has none. Null from a server that predates it, too.
        * @default null
        */
       mta_alerts: components["schemas"]["StoredMtaAlerts"] | null;
