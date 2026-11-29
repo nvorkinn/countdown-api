@@ -38,16 +38,18 @@ class AppleMusic(BaseModel):
 class DepartureStop(BaseModel):
     """The ``DepartureStop`` object."""
 
-    source: Literal["tfl", "entur"] = Field(
+    source: Literal["tfl", "entur", "mta"] = Field(
         description=(
             "Who to ask for the stop's departures. tfl is Transport for London; entur is Norway's national journey "
-            "planner (Ruter and every other Norwegian operator)."
+            "planner (Ruter and every other Norwegian operator); mta is MTA New York City Transit's subway (its GTFS-"
+            "realtime feeds, subway only)."
         ),
     )
     id: str = Field(
         description=(
             "The stop's id at its source. A NaPTAN id for tfl (490000077E, 940GZZLUOVL); an NSR StopPlace or Quay for "
-            "entur (NSR:StopPlace:58381, NSR:Quay:7333)."
+            'entur (NSR:StopPlace:58381, NSR:Quay:7333); for mta, "MTA:" and the station\'s GTFS parent stop id '
+            "(MTA:127, Times Sq-42 St), the station both ways, never one direction's platform (127N)."
         ),
     )
 
@@ -181,7 +183,7 @@ class NoticeBoard(BaseModel):
     """The notice board, of notices about the device's place."""
 
     postcode: str | None = Field(description="The place's postcode, or null for no local notices.")
-    country: Literal["GB", "NO"] | None = Field(
+    country: Literal["GB", "NO", "US"] | None = Field(
         description="The postcode's country (ISO 3166-1 alpha-2), which decides the local notices, or null with none.",
     )
     address: NoticeBoardAddress | None = Field(
@@ -276,9 +278,17 @@ only then. getConfig answers it, and a save sends it back as If-Match.
 class Departure(BaseModel):
     """One vehicle due to leave a stop."""
 
-    line: str
+    line: str = Field(
+        description=(
+            'The line\'s public code or name ("171", "Northern", "17"); for the MTA, its GTFS route id ("1", "A", "GS",'
+            ' "6X" for the 6\'s express).'
+        ),
+    )
     destination: str = Field(
-        description="TfL buses' destination (trimmed at the comma), the Tube's `towards`, Entur's front text.",
+        description=(
+            "TfL buses' destination (trimmed at the comma), the Tube's `towards`, Entur's front text, the MTA trip's "
+            'last stop\'s name ("Van Cortlandt Park-242 St").'
+        ),
     )
     expected_at: datetime = Field(
         description="When it's due, rather than seconds to go, as a stored value is read some time after it's fetched.",
@@ -287,22 +297,24 @@ class Departure(BaseModel):
         default=None,
         description=(
             "The platform or stop pole where the source says: Entur's quay code, TfL's platformName for a Tube train "
-            '("Northbound - Platform 1"); null for a TfL bus.'
+            '("Northbound - Platform 1"); null for a TfL bus. For the MTA, the direction\'s label at the station, as '
+            'MTA\'s GTFS stations list has it ("Uptown & The Bronx", "Downtown & Brooklyn"), so a screen can split a '
+            "station's trains by direction."
         ),
     )
     vehicle_id: str | None = Field(
         default=None,
         description=(
             "The source's id for the vehicle, the same from one fetch to the next, so a screen can follow it as "
-            "predictions reorder: TfL's vehicleId (a bus's registration, a train's set number); null where the source "
-            "has none (Entur)."
+            "predictions reorder: TfL's vehicleId (a bus's registration, a train's set number), the MTA's GTFS-"
+            "realtime trip id; null where the source has none (Entur)."
         ),
     )
     mode: str | None = Field(
         default=None,
         description=(
-            "Its mode where a stop serves several (Entur's metro or tram at Majorstuen); null from TfL, whose stops "
-            "serve one (the stop's `mode`)."
+            "Its mode where a stop serves several (Entur's metro or tram at Majorstuen); subway from the MTA; null "
+            "from TfL, whose stops serve one (the stop's `mode`)."
         ),
     )
     scheduled: bool = Field(
@@ -310,7 +322,8 @@ class Departure(BaseModel):
         description=(
             "Whether `expected_at` is only the timetable's time, with no live prediction behind it: an Entur call with"
             " `realtime` false, or a TfL train or bus from the line's timetable, which the TfL provider adds while TfL"
-            " predicts nothing for that line at the stop (the first trains of the morning, before the line opens)."
+            " predicts nothing for that line at the stop (the first trains of the morning, before the line opens). "
+            "False from the MTA, as its GTFS-realtime feeds' times are its predictions."
         ),
     )
 
@@ -348,18 +361,21 @@ class StopDepartures(BaseModel):
     """The ``StopDepartures`` object.
 
     The value of v1:departures:<stop id>: a stop's next departures, whatever the country or mode, in the
-    providers' own shape (TfL's and Entur's answers mapped to one).
+    providers' own shape (TfL's, Entur's and the MTA's answers mapped to one).
     """
 
     fetched_at: datetime
     stop_id: str = Field(description="The stop's id at its source (DepartureStop's id).")
     name: str = Field(
-        description='As the source names it ("Kennington Underground Station"); a reader shortens it as it likes.',
+        description=(
+            'As the source names it ("Kennington Underground Station"; the MTA\'s GTFS stop name, "Times Sq-42 St"); a '
+            "reader shortens it as it likes."
+        ),
     )
     mode: str = Field(
         description=(
             "The source's own name for the stop's main mode: TfL's bus or tube; Entur's bus, tram, metro, rail, "
-            "water... (unknown for a stop that lists none)."
+            "water... (unknown for a stop that lists none); subway for the MTA's."
         ),
     )
     stop_letter: str | None = Field(
@@ -368,7 +384,7 @@ class StopDepartures(BaseModel):
     )
     modes: list[str] | None = Field(
         default=None,
-        description="Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty from TfL.",
+        description="Every mode the stop serves, its main one first, from Entur ([metro, tram]); empty elsewhere.",
     )
     departures: list[Departure] | None = Field(default=None, description="Soonest first; empty when nothing is due.")
 
@@ -376,7 +392,7 @@ class StopDepartures(BaseModel):
 class StopArrivals(BaseModel):
     """One of a device's stops, and its departures as v1:departures:<stop id> has them."""
 
-    source: Literal["tfl", "entur"]
+    source: Literal["tfl", "entur", "mta"]
     id: str
     departures: StopDepartures | None = Field(
         description="The stop's departures, or null with none stored (its provider is down, or the stop is new).",
@@ -692,6 +708,72 @@ class StoredMetOfficeWarnings(BaseModel):
     )
 
 
+class MtaActivePeriod(BaseModel):
+    """The ``MtaActivePeriod`` object.
+
+    One of an MTA alert's periods in force (a GTFS-realtime TimeRange), its POSIX times as date-times.
+    """
+
+    start: datetime | None = Field(default=None, description="When it starts; null for since before the feed says.")
+    end: datetime | None = Field(default=None, description="When it ends; null for until further notice.")
+
+
+class MtaAlert(BaseModel):
+    """The ``MtaAlert`` object.
+
+    One of the MTA's subway alerts: a GTFS-realtime Alert and its FeedEntity's id, its informed entities
+    split into the routes and the stops they name, and its texts' English translations.
+    """
+
+    id: str = Field(
+        description='The FeedEntity\'s id ("lmm:alert:449781", "lmm:planned_work:23815"), the same each fetch.',
+    )
+    alert_type: str | None = Field(
+        default=None,
+        description=(
+            'The MTA\'s own kind of alert, its Mercury extension\'s alert_type ("Delays", "Part Suspended", "Planned - '
+            'Stops Skipped", "Station Notice"); null when it gives none.'
+        ),
+    )
+    route_ids: list[str] = Field(
+        description=(
+            'The GTFS route ids its informed entities name ("1", "A", "GS", "6X"), each once, in the feed\'s order; '
+            "empty for an alert about stations only."
+        ),
+    )
+    stop_ids: list[str] = Field(
+        description=(
+            'The GTFS stop ids its informed entities name, as the feed has them: a station\'s parent stop id ("127") or'
+            ' one direction\'s platform ("127N", "127S"), each once, in the feed\'s order; empty for an alert about '
+            "whole lines. A platform's is about its station's, the id without its N or S, so either is about the "
+            "DepartureStop MTA:127."
+        ),
+    )
+    header_text: str = Field(
+        description='The header\'s English plain text (its "en" translation, not "en-html"); the alert\'s one line.',
+    )
+    description_text: str | None = Field(
+        default=None,
+        description="The description's English plain text; null when it has none.",
+    )
+    active_periods: list[MtaActivePeriod] = Field(
+        description="When it's in force (its active_period), in the feed's order; empty for always.",
+    )
+
+
+class StoredMtaAlerts(BaseModel):
+    """The ``StoredMtaAlerts`` object.
+
+    The value of v1:notices:mta-alerts: MTA New York City Transit's subway service alerts as of
+    fetched_at, from its camsys/subway-alerts.json GTFS-realtime feed: one MtaAlert per FeedEntity, each
+    kept to what the notice board uses, in the feed's order, for the whole subway. Planned work is
+    included, with its active periods; a reader picks out what's active now.
+    """
+
+    fetched_at: datetime
+    alerts: list[MtaAlert] = Field(description="The feed's alerts in its order; empty when there are none.")
+
+
 class StoredNetworkStatus(BaseModel):
     """The ``StoredNetworkStatus`` object.
 
@@ -702,6 +784,68 @@ class StoredNetworkStatus(BaseModel):
 
     fetched_at: datetime
     lines: list[dict[str, Any]]
+
+
+class NwsAlert(BaseModel):
+    """The ``NwsAlert`` object.
+
+    One of the National Weather Service's alerts: the properties of one Feature of /alerts/active the
+    notice board reads, under NWS's own names (its CAP fields).
+    """
+
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+    id: str = Field(
+        description='The alert\'s id ("urn:oid:2.49.0.1.840.0.f3b2..."), the same from one fetch to the next.',
+    )
+    event: str = Field(
+        description='What kind of alert it is ("Winter Storm Warning", "Heat Advisory", "Flood Watch").',
+    )
+    headline: str | None = Field(
+        default=None,
+        description='NWS\'s one line about it ("Winter Storm Warning issued December 1 at 3:12PM EST until ...").',
+    )
+    severity: Literal["Extreme", "Severe", "Moderate", "Minor", "Unknown"] = Field(
+        description="CAP's severity, as NWS gives it.",
+    )
+    urgency: Literal["Immediate", "Expected", "Future", "Past", "Unknown"] = Field(
+        description="CAP's urgency, as NWS gives it.",
+    )
+    onset: datetime | None = Field(
+        default=None,
+        description="When the hazard is expected to begin; null when NWS gives none.",
+    )
+    ends: datetime | None = Field(
+        default=None,
+        description="When the hazard is expected to end; null when NWS gives none (until further notice).",
+    )
+    expires: datetime | None = Field(
+        default=None,
+        description="When this message of the alert expires (it may be renewed or updated before then).",
+    )
+    area_desc: str = Field(
+        alias="areaDesc",
+        description='The areas it covers, in NWS\'s words ("New York (Manhattan); Bronx; Kings (Brooklyn)").',
+    )
+    description: str | None = Field(
+        default=None,
+        description="NWS's text about it, as it comes (paragraphs separated by blank lines, often in capitals).",
+    )
+    instruction: str | None = Field(default=None, description="What to do, in NWS's words; null when it gives none.")
+
+
+class StoredNwsAlerts(BaseModel):
+    """The ``StoredNwsAlerts`` object.
+
+    The value of v1:notices:nws:<place>: the US National Weather Service's alerts in effect at a US ZIP
+    code's place as of fetched_at, api.weather.gov's /alerts/active?point=<latitude>,<longitude> for its
+    location (v1:location:<place>), each Feature's properties kept to those the notice board uses. A
+    place with no alerts is still written, with none.
+    """
+
+    fetched_at: datetime
+    postcode: str = Field(description='The ZIP code as the broker subscribed it ("10036").')
+    alerts: list[NwsAlert] = Field(description="The alerts in NWS's order; empty when there are none.")
 
 
 class NoticeShort(BaseModel):
@@ -806,11 +950,13 @@ class DeviceNotices(BaseModel):
     from, not the notices themselves. A source that doesn't apply to the device is empty or null (TfL's
     for a device with no TfL stops, Entur's for one with no Entur stops; the Met Office's, TfL's roads,
     the flood warnings and the bank holidays for one whose postcode isn't a UK one, MET Norway's
-    warnings for one whose postcode isn't a Norwegian one), as is one with nothing stored.
+    warnings for one whose postcode isn't a Norwegian one, the National Weather Service's for one whose
+    postcode isn't a US ZIP code, the MTA's alerts for one with no MTA stops), as is one with nothing
+    stored.
     """
 
     postcode: str | None = Field(description="The config's notice_board.postcode.")
-    country: Literal["GB", "NO"] | None = Field(description="The config's notice_board.country.")
+    country: Literal["GB", "NO", "US"] | None = Field(description="The config's notice_board.country.")
     tfl_stops: list[TflStopNotices] = Field(description="Each of the device's TfL stops, in the owner's order.")
     tfl_roads: StoredRoadDisruptions | None
     met_office: StoredMetOfficeWarnings | None
@@ -869,6 +1015,26 @@ class DeviceNotices(BaseModel):
             "that predates it, too."
         ),
     )
+    nws: StoredNwsAlerts | None = Field(
+        default=None,
+        description=(
+            "The US National Weather Service's alerts at the postcode's place, for a device with a US ZIP code: what "
+            "the NWS provider stored for it (v1:notices:nws:<place>), as it came. The device words those in effect (by"
+            " `onset`, `ends` and `expires`) as its notices. Null for any other device, or with none stored; a place "
+            "with no alerts has none. Null from a server that predates it, too."
+        ),
+    )
+    mta_alerts: StoredMtaAlerts | None = Field(
+        default=None,
+        description=(
+            "The MTA's subway service alerts about the device's stations, for a device with an MTA stop: what the MTA "
+            "alerts provider stored for the whole subway (v1:notices:mta-alerts), narrowed by the server to the alerts"
+            ' whose stop_ids name one of the device\'s MTA stations (MTA:127 for "127", "127N" or "127S") or whose '
+            "route_ids name a line that stops at one of them, as they came, in the feed's order. The device picks out "
+            "those active now (active_periods) and words them as its notices. Null for any other device, or with none "
+            "stored; a device whose stations have no alerts has none. Null from a server that predates it, too."
+        ),
+    )
 
 
 class DeviceFeedEventValueOption3(BaseModel):
@@ -881,7 +1047,8 @@ class DeviceFeedEventValueOption3(BaseModel):
             " the notices themselves. A source that doesn't apply to the device is empty or null (TfL's for a device "
             "with no TfL stops, Entur's for one with no Entur stops; the Met Office's, TfL's roads, the flood warnings"
             " and the bank holidays for one whose postcode isn't a UK one, MET Norway's warnings for one whose "
-            "postcode isn't a Norwegian one), as is one with nothing stored."
+            "postcode isn't a Norwegian one, the National Weather Service's for one whose postcode isn't a US ZIP "
+            "code, the MTA's alerts for one with no MTA stops), as is one with nothing stored."
         ),
     )
 
@@ -1275,16 +1442,19 @@ class NearbyPostcode(BaseModel):
     """The ``NearbyPostcode`` object.
 
     A UK postcode near a position (the one nearPostcodes was sent), from postcodes.io's reverse
-    geocoding.
+    geocoding, or a US ZIP code near one in the US.
     """
 
     postcode: Annotated[str, Field(min_length=1)] = Field(
-        description='The postcode in its canonical form, in capitals with its space ("SE17 2PU").',
+        description=(
+            'The postcode in its canonical form: a UK one in capitals with its space ("SE17 2PU"), a US ZIP code its '
+            'five digits ("10036").'
+        ),
     )
     latitude: float
     longitude: float
     distance: Annotated[int, Field(ge=0)] = Field(description="How far its centre is from the position, in metres.")
-    country: Literal["GB"] = Field(description="The postcode's country (ISO 3166-1 alpha-2); only the UK's, for now.")
+    country: Literal["GB", "US"] = Field(description="The postcode's country (ISO 3166-1 alpha-2), GB or US.")
 
 
 class SearchResult(BaseModel):
@@ -1307,12 +1477,17 @@ class StopSearchResult(SearchResult):
     """A station or stop that searchStops found (SearchResult)."""
 
     value: DepartureStop
-    source: Literal["tfl", "entur"] = Field(description="Where it's from, as `value.source`.")
-    area: str = Field(description="The town or district it's in, to tell stops of the same name apart; may be empty.")
+    source: Literal["tfl", "entur", "mta"] = Field(description="Where it's from, as `value.source`.")
+    area: str = Field(
+        description=(
+            "The town or district it's in, to tell stops of the same name apart (a New York station's borough, "
+            '"Manhattan"); may be empty.'
+        ),
+    )
     mode: str = Field(
         description=(
-            "What it's for, for its icon: tube, metro, tram, rail, water or bus (a bus stop shows its `letter`), or "
-            "another mode, shown as a bus stop is."
+            "What it's for, for its icon: tube, metro, subway (New York's), tram, rail, water or bus (a bus stop shows"
+            " its `letter`), or another mode, shown as a bus stop is."
         ),
     )
     letter: str = Field(description="Its stop letter or platform code; may be empty.")
@@ -1395,16 +1570,20 @@ class Postcode(BaseModel):
 
     Where a postcode is, in the fields of postcodes.io's /postcodes/{postcode} the notice board uses. A
     Norwegian postcode's is made from Kartverket's address search in the same fields: its first
-    address's point, Norway as its country, and its municipality as its admin_district.
+    address's point, Norway as its country, and its municipality as its admin_district. A US ZIP code's
+    likewise: its centre, United States as its country, and its county as its admin_district.
     """
 
-    postcode: str
+    postcode: str = Field(
+        description='In its canonical form ("SE17 3LL", "0150", or a US ZIP code\'s five digits, "10036").',
+    )
     latitude: float
     longitude: float
     country: str = Field(
         description=(
-            '"England", "Scotland", "Wales", "Northern Ireland", or "Norway": which of the UK\'s bank holidays, flood '
-            "warnings and weather warnings apply."
+            '"England", "Scotland", "Wales", "Northern Ireland", "Norway", or "United States": which of the UK\'s bank '
+            "holidays, flood warnings and weather warnings apply, or MET Norway's or the US National Weather "
+            "Service's."
         ),
     )
     region: str | None = Field(
@@ -1413,7 +1592,10 @@ class Postcode(BaseModel):
     )
     admin_district: str | None = Field(
         default=None,
-        description='The local authority ("Southwark"; in Scotland, the council area), or the municipality in Norway.',
+        description=(
+            'The local authority ("Southwark"; in Scotland, the council area), the municipality in Norway, or the '
+            'county in the US ("New York County", Manhattan).'
+        ),
     )
 
 
@@ -1919,10 +2101,11 @@ class TouchscreenConfig(ConfigBase):
     """A touchscreen's config (ConfigResponse with type touchscreen).
 
     It draws itself from it, and saves it from its own settings, as its owner does on the settings site.
-    It is paired by token, so it has no pairing code; it keeps its own time, so it has no time zone or
-    interval; and it plays music itself, so it has no music or other integrations' sections but parcels,
-    whose notices join its notice board, lights, the Home Assistant lights it may control, and podcasts,
-    its NRK Podcasts tab. Its Wi-Fi stays on the device, never here.
+    It is paired by token, so it has no pairing code; it keeps its own time, so it has no interval, but
+    sets its clock's time zone from its config's; and it plays music itself, so it has no music or other
+    integrations' sections but parcels, whose notices join its notice board, lights, the Home Assistant
+    lights it may control, and podcasts, its NRK Podcasts tab. Its Wi-Fi stays on the device, never
+    here.
     """
 
     type: Literal["touchscreen"]
@@ -1938,6 +2121,16 @@ class TouchscreenConfig(ConfigBase):
         description=(
             "The language of everything the touchscreen shows, as a BCP 47 code (nb is Norwegian Bokmål). The server "
             "always sends it; left out is en, so a config from before it was added reads the same."
+        ),
+    )
+    timezone: str | None = Field(
+        default=None,
+        description=(
+            "The touchscreen's IANA time zone (Europe/London, Europe/Oslo, America/New_York), for its clock and what "
+            "counts as today, which it sets its system's to (timedatectl set-timezone). The server's, as an e-paper "
+            "screen's is: not a section of its own, and answered as the server has it whatever a whole save "
+            "(putConfig) sends. Null or left out leaves the touchscreen's time zone as it is, so a config from before "
+            "it was added reads the same."
         ),
     )
     style: TouchscreenStyle = Field(description="How a touchscreen looks.")

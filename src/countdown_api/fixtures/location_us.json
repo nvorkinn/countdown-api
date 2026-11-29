@@ -1,0 +1,50 @@
+{
+  "about": "Where three US ZIP codes are, as countdown's locations provider stores them under v1:location:<place>: Midtown Manhattan's 10036 and Brooklyn Heights' 11201, each its centre, United States as its country and its county as its admin_district (a US ZIP code has no English region, so null), and 00000, which isn't one, stored as not found. A ZIP+4 is subscribed and keyed as its five digits. Made up, in the shape of location.json.",
+  "ttl_s": 604800,
+  "locations": [
+    {
+      "postcode": "10036",
+      "key": "v1:location:10036",
+      "value": {
+        "fetched_at": "2026-12-01T12:00:00Z",
+        "postcode": "10036",
+        "found": true,
+        "location": {
+          "postcode": "10036",
+          "latitude": 40.7602,
+          "longitude": -73.9932,
+          "country": "United States",
+          "region": null,
+          "admin_district": "New York County"
+        }
+      }
+    },
+    {
+      "postcode": "11201",
+      "key": "v1:location:11201",
+      "value": {
+        "fetched_at": "2026-12-01T12:00:00Z",
+        "postcode": "11201",
+        "found": true,
+        "location": {
+          "postcode": "11201",
+          "latitude": 40.6937,
+          "longitude": -73.9898,
+          "country": "United States",
+          "region": null,
+          "admin_district": "Kings County"
+        }
+      }
+    },
+    {
+      "postcode": "00000",
+      "key": "v1:location:00000",
+      "value": {
+        "fetched_at": "2026-12-01T12:00:00Z",
+        "postcode": "00000",
+        "found": false,
+        "location": null
+      }
+    }
+  ]
+}

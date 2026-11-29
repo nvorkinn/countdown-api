@@ -1,0 +1,49 @@
+{
+  "about": "MTA New York City Transit's subway service alerts as countdown's MTA alerts provider stores them under v1:notices:mta-alerts: its camsys/subway-alerts.json GTFS-realtime feed for the whole subway, one alert per FeedEntity, its informed entities split into route_ids and stop_ids, its texts' English plain translations and its active periods as date-times. Four alerts: delays on the 1, 2 and 3; an elevator out at Times Sq-42 St's uptown platform (127N, a station notice with no lines); planned work on the A and C at 14 St (A31), with two periods; and planned work on the N, Q, R and W with no end. Made up, in the shape of MTA's feed.",
+  "key": "v1:notices:mta-alerts",
+  "ttl_s": 600,
+  "value": {
+    "fetched_at": "2026-12-01T17:00:00Z",
+    "alerts": [
+      {
+        "id": "lmm:alert:449781",
+        "alert_type": "Delays",
+        "route_ids": ["1", "2", "3"],
+        "stop_ids": [],
+        "header_text": "Uptown 1, 2 and 3 trains are running with delays while we address a signal problem at 96 St.",
+        "description_text": null,
+        "active_periods": [{ "start": "2026-12-01T16:41:00Z", "end": null }]
+      },
+      {
+        "id": "lmm:alert:449790",
+        "alert_type": "Station Notice",
+        "route_ids": [],
+        "stop_ids": ["127N"],
+        "header_text": "The elevator to the uptown 1, 2, 3 platform at Times Sq-42 St is out of service.",
+        "description_text": "For accessible service, take a downtown train to 34 St-Penn Station and transfer to an uptown train.",
+        "active_periods": [{ "start": "2026-12-01T12:00:00Z", "end": "2026-12-03T22:00:00Z" }]
+      },
+      {
+        "id": "lmm:planned_work:23815",
+        "alert_type": "Planned - Stops Skipped",
+        "route_ids": ["A", "C"],
+        "stop_ids": ["A31", "A31N"],
+        "header_text": "Uptown A and C trains skip 14 St.",
+        "description_text": "For service to this station, take the A or C to W 4 St-Wash Sq and transfer to a downtown train.",
+        "active_periods": [
+          { "start": "2026-12-05T03:45:00Z", "end": "2026-12-05T10:00:00Z" },
+          { "start": "2026-12-06T03:45:00Z", "end": "2026-12-06T10:00:00Z" }
+        ]
+      },
+      {
+        "id": "lmm:planned_work:23902",
+        "alert_type": "Planned - Part Suspended",
+        "route_ids": ["N", "Q", "R", "W"],
+        "stop_ids": [],
+        "header_text": "No N, Q, R or W trains between Canal St and DeKalb Av.",
+        "description_text": null,
+        "active_periods": [{ "start": "2026-12-01T04:00:00Z", "end": null }]
+      }
+    ]
+  }
+}

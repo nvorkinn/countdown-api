@@ -1,0 +1,75 @@
+{
+  "about": "A Manhattan touchscreen's notices (getNotices), for the ZIP code 10036 and one MTA stop, Times Sq-42 St (MTA:127, served by the 1, 2 and 3, as departures_mta.json has it): the National Weather Service's alerts nws.json stored for 10036, as they came, and the MTA's alerts from mta_alerts.json narrowed to the two about its station or its lines (the 1, 2 and 3's delays, and the elevator at 127N), in the feed's order; the A and C's and the N, Q, R and W's planned work are left out. Its UK and Norwegian sources are null or empty, as its postcode is a US ZIP code and it has no TfL or Entur stops, and it has no parcels switched on.",
+  "postcode": "10036",
+  "location": "v1:location:10036",
+  "mta_stops": ["MTA:127"],
+  "notices": {
+    "postcode": "10036",
+    "country": "US",
+    "tfl_stops": [],
+    "tfl_roads": null,
+    "met_office": null,
+    "bank_holidays": null,
+    "tfl_network": null,
+    "entur_stops": [],
+    "parcels": null,
+    "floods": null,
+    "metalerts": null,
+    "bins": null,
+    "nws": {
+      "fetched_at": "2026-12-01T17:00:00Z",
+      "postcode": "10036",
+      "alerts": [
+        {
+          "id": "urn:oid:2.49.0.1.840.0.5c2a9f0e1b7d4c3a8e6f1d2b3c4a5e6f7a8b9c0d.001.1",
+          "event": "Winter Storm Warning",
+          "headline": "Winter Storm Warning issued December 1 at 11:52AM EST until December 2 at 7:00PM EST by NWS Upton NY",
+          "severity": "Moderate",
+          "urgency": "Expected",
+          "onset": "2026-12-01T23:00:00-05:00",
+          "ends": "2026-12-02T19:00:00-05:00",
+          "expires": "2026-12-02T04:00:00-05:00",
+          "areaDesc": "New York (Manhattan); Bronx; Kings (Brooklyn); Queens; Richmond (Staten Island)",
+          "description": "* WHAT...Heavy snow expected. Total snow accumulations of 6 to 10 inches.\n\n* WHERE...New York City.\n\n* WHEN...From 11 PM this evening to 7 PM EST Wednesday.\n\n* IMPACTS...Travel could be very difficult. The hazardous conditions could impact the Wednesday morning commute.",
+          "instruction": "If you must travel, keep an extra flashlight, food, and water in your vehicle in case of an emergency."
+        },
+        {
+          "id": "urn:oid:2.49.0.1.840.0.9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d.002.1",
+          "event": "Wind Advisory",
+          "headline": "Wind Advisory issued December 1 at 11:52AM EST until December 2 at 6:00AM EST by NWS Upton NY",
+          "severity": "Minor",
+          "urgency": "Expected",
+          "onset": "2026-12-01T19:00:00-05:00",
+          "ends": "2026-12-02T06:00:00-05:00",
+          "expires": "2026-12-02T04:00:00-05:00",
+          "areaDesc": "New York (Manhattan); Bronx",
+          "description": "* WHAT...Northeast winds 20 to 30 mph with gusts up to 50 mph.\n\n* WHERE...Manhattan and the Bronx.\n\n* WHEN...From 7 PM this evening to 6 AM EST Wednesday.",
+          "instruction": null
+        }
+      ]
+    },
+    "mta_alerts": {
+      "fetched_at": "2026-12-01T17:00:00Z",
+      "alerts": [
+        {
+          "id": "lmm:alert:449781",
+          "alert_type": "Delays",
+          "route_ids": ["1", "2", "3"],
+          "stop_ids": [],
+          "header_text": "Uptown 1, 2 and 3 trains are running with delays while we address a signal problem at 96 St.",
+          "description_text": null,
+          "active_periods": [{ "start": "2026-12-01T16:41:00Z", "end": null }]
+        },
+        {
+          "id": "lmm:alert:449790",
+          "alert_type": "Station Notice",
+          "route_ids": [],
+          "stop_ids": ["127N"],
+          "header_text": "The elevator to the uptown 1, 2, 3 platform at Times Sq-42 St is out of service.",
+          "description_text": "For accessible service, take a downtown train to 34 St-Penn Station and transfer to an uptown train.",
+          "active_periods": [{ "start": "2026-12-01T12:00:00Z", "end": "2026-12-03T22:00:00Z" }]
+        }
+      ]
+    }
+  }
+}

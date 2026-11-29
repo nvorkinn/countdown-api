@@ -1,0 +1,67 @@
+{
+  "about": "A New York subway station's departures as countdown's MTA provider stores them under v1:departures:<stop id>: Times Sq-42 St on the 1, 2 and 3 (MTA:127, its GTFS parent stop id), from MTA's GTFS-realtime feeds, both directions in one list, soonest first, each departure's platform the direction's label from MTA's GTFS stations list, its vehicle id the trip's id and its mode subway. A station with nothing due is written too, with no departures (Bowling Green, MTA:420, overnight). Made up, in the shape of MTA's feeds.",
+  "ttl_s": 120,
+  "stops": [
+    {
+      "key": "v1:departures:MTA:127",
+      "value": {
+        "fetched_at": "2026-12-01T17:00:00Z",
+        "stop_id": "MTA:127",
+        "name": "Times Sq-42 St",
+        "mode": "subway",
+        "stop_letter": null,
+        "modes": [],
+        "departures": [
+          {
+            "line": "1",
+            "destination": "Van Cortlandt Park-242 St",
+            "expected_at": "2026-12-01T17:01:30Z",
+            "platform": "Uptown & The Bronx",
+            "vehicle_id": "101450_1..N03R",
+            "mode": "subway",
+            "scheduled": false
+          },
+          {
+            "line": "2",
+            "destination": "Flatbush Av-Brooklyn College",
+            "expected_at": "2026-12-01T17:02:10Z",
+            "platform": "Downtown & Brooklyn",
+            "vehicle_id": "100900_2..S01R",
+            "mode": "subway",
+            "scheduled": false
+          },
+          {
+            "line": "3",
+            "destination": "Harlem-148 St",
+            "expected_at": "2026-12-01T17:03:45Z",
+            "platform": "Uptown & The Bronx",
+            "vehicle_id": "101200_3..N01R",
+            "mode": "subway",
+            "scheduled": false
+          },
+          {
+            "line": "1",
+            "destination": "South Ferry",
+            "expected_at": "2026-12-01T17:05:00Z",
+            "platform": "Downtown & Brooklyn",
+            "vehicle_id": "101500_1..S03R",
+            "mode": "subway",
+            "scheduled": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "v1:departures:MTA:420",
+      "value": {
+        "fetched_at": "2026-12-01T08:30:00Z",
+        "stop_id": "MTA:420",
+        "name": "Bowling Green",
+        "mode": "subway",
+        "stop_letter": null,
+        "modes": [],
+        "departures": []
+      }
+    }
+  ]
+}

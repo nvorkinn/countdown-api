@@ -204,7 +204,7 @@ export function lookupPostcode(
 }
 
 /**
- * The UK postcodes nearest a position, such as the one a phone finds for itself.
+ * The UK postcodes or US ZIP codes nearest a position, such as the one a phone finds for itself.
  *
  * `POST /api/postcodes/near`, with the device's secret.
  */
