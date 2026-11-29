@@ -1588,7 +1588,12 @@ class NearbyPostcode(BaseModel):
     )
     latitude: float
     longitude: float
-    distance: Annotated[int, Field(ge=0)] = Field(description="How far its centre is from the position, in metres.")
+    distance: Annotated[int, Field(ge=0)] = Field(
+        description=(
+            "How far its centre is from the position, in metres. For a US ZIP code that is the distance to the ZIP's "
+            "centre, so the ZIP code the position lies in, which comes first, may not have the smallest distance."
+        ),
+    )
     country: Literal["GB", "US"] = Field(description="The postcode's country (ISO 3166-1 alpha-2), GB or US.")
 
 

@@ -181,7 +181,7 @@ export interface paths {
     put?: never;
     /**
      * The UK postcodes or US ZIP codes nearest a position, such as the one a phone finds for itself.
-     * @description The UK postcodes nearest a position (postcodes.io), nearest first, or for a position in the US the US ZIP codes nearest it (five digits, never ZIP+4): for a setup's location step on the owner's phone, which asks the phone where it is and sends that here. The owner picks one or types their own (lookupPostcode). A POST, so the position is never part of an address. Nothing about the request or the answer is kept. For paired devices, and on the settings site (APP_HOST) with a person's login instead of a secret.
+     * @description The UK postcodes nearest a position (postcodes.io), nearest first, or for a position in the US the US ZIP codes around it (five digits, never ZIP+4): the ZIP code the position lies in first, then the rest nearest first. Single-building ZIP codes aren't offered. For a setup's location step on the owner's phone, which asks the phone where it is and sends that here. The owner picks one or types their own (lookupPostcode). A POST, so the position is never part of an address. Nothing about the request or the answer is kept. For paired devices, and on the settings site (APP_HOST) with a person's login instead of a secret.
      */
     post: operations["nearPostcodes"];
     delete?: never;
@@ -1014,7 +1014,7 @@ export interface components {
       postcode: string;
       latitude: number;
       longitude: number;
-      /** @description How far its centre is from the position, in metres. */
+      /** @description How far its centre is from the position, in metres. For a US ZIP code that is the distance to the ZIP's centre, so the ZIP code the position lies in, which comes first, may not have the smallest distance. */
       distance: number;
       /**
        * @description The postcode's country (ISO 3166-1 alpha-2), GB or US.
@@ -2868,7 +2868,7 @@ export interface operations {
       };
     };
     responses: {
-      /** @description The postcodes nearest the position, nearest first, possibly none (outside the UK and the US, say). */
+      /** @description The postcodes near the position, possibly none (outside the UK and the US, say). In the UK nearest first; in the US the ZIP code the position lies in first, then the rest nearest first. */
       200: {
         headers: {
           [name: string]: unknown;
