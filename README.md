@@ -93,6 +93,12 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `GET /api/backgrounds/{digest}` | | a WebP (`BackgroundImage`), cached immutably | a weather panel background by its SHA-256, with no secret, as a screen loads it as a plain image |
 | `GET /api/devices/arrivals` | | `DeviceArrivals` | the departures from each of the device's stops, in its order, as the store has them (`v1:departures:<stop id>`) |
 | `GET /api/devices/notices` | | `DeviceNotices` | what the store has for the device's notice board (TfL, the Met Office, the Environment Agency's flood warnings, bank holidays, MET Norway's warnings covering a Norwegian postcode, the National Weather Service's alerts at a US ZIP code, the MTA's subway alerts about its stations and their lines, and its owner's parcels when switched on) and every Tube line's status, as each provider stored it |
+| `GET /api/devices/clips/recipients` | | `ClipRecipients` | the touchscreens a clip can be sent to: every other paired touchscreen, by name |
+| `POST /api/devices/clips` | `ClipUpload`, a multipart form | `ClipSent` (201); 400, 413, 502 | a voice or video clip (WebM, at most 60 s and 20 MB) sent to one or more of them, each of which has it in its inbox for 7 days |
+| `GET /api/devices/clips` | | `ClipInbox` | the touchscreen's inbox: the clips sent to it, newest first, each heard or not, until it expires or is deleted |
+| `GET /api/devices/clips/{id}/media` | | the clip's WebM (`ClipMedia`, `audio/webm` or `video/webm`); 404 | a clip's file, which the touchscreen fetches with its secret into a Blob and plays from an object URL |
+| `POST /api/devices/clips/{id}/heard` | | 204 | mark a clip heard, so it no longer counts as unread |
+| `DELETE /api/devices/clips/{id}` | | 204 | take a clip out of the touchscreen's inbox; the server tidies it out of Matrix itself |
 | `GET /register` (and `POST`) | `TouchscreenRegistration` | a page, or a 303 to `return_to` | on the settings site, behind the login: registers a touchscreen from its secret's hash and makes the person signed in its owner, then sends it back to its app with `device_id` |
 | `GET /device/{device_id}` | `embed=1` (optional) | a page, or 404 | on the settings site, behind the login: a device's settings for its owner; with `embed=1`, without the site around it, for a frame in the device's own settings (a touchscreen's Settings tab) |
 | `GET /soloist` | `code` | a page | on the settings site, with no login: where a person pastes their Spotify Soloist API key for the touchscreen and person the code names |
@@ -108,12 +114,15 @@ ones for the device their `device_id` query names. Both searches answer the same
 `name`, `subtitle`, `indent`) with a `value` that is what picking it saves, in the config's own shape.
 The routes are an OpenAPI 3.1 paths object in `store.yaml` (its `paths`), so `store.d.ts` types each route as well as
 its schemas (`paths["/api/devices/config"]["get"]`, `operations["getConfig"]`), and the reference lists them.
-`touchscreen.json`, `config_store.json`, `device_panels.json` and `frame_poll.json` are their examples.
+`touchscreen.json`, `config_store.json`, `device_panels.json`, `frame_poll.json` and `clips.json` are their examples.
+The clips routes answer 503 while the server has no Matrix application service set up, which is where it keeps
+the clips.
 
 For TypeScript, `client.ts` has a function per route, named by its `operationId`, so a caller never writes a path:
 `getConfig(client)`, `putConfig(client, config, { headers: { "If-Match": etag } })` and so on for the devices' API
 (each answers `{ data, response }` for a 2xx and `{ error, response }` otherwise, and sends `client.secret` as the
-bearer where the route takes it), and a URL builder for each page a device sends a browser to,
+bearer where the route takes it; a multipart form, `sendClip(client, { file, kind, duration_ms, recipients })`, takes
+its file as a Blob, and a file answered as its own bytes, `getClipMedia(client, { id })`, is `data` as a Blob), and a URL builder for each page a device sends a browser to,
 `registerTouchscreenUrl(server, { secret_hash, width, height, brightness_control, return_to })`,
 `deviceSettingsPageUrl(server, { device_id })`, `connectParcelPageUrl(server)` and `connectNrkPageUrl(server)`. It's plain `fetch`, typed by
 `store.d.ts`, with nothing to install; `generate.py` writes it with the rest, so a new route gets its function in the

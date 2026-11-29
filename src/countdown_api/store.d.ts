@@ -534,6 +534,110 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/clips/recipients": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The touchscreens a clip can be sent to.
+     * @description Every other paired touchscreen on the server, whoever owns it, sorted by name (ClipRecipients), for the touchscreen to show as a list to pick from: a clip goes to device ids from this list (sendClip). The touchscreen asking is never in it, nor an e-paper screen.
+     */
+    get: operations["listClipRecipients"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/clips": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The touchscreen's inbox of clips.
+     * @description The clips other touchscreens have sent this one (ClipInbox), newest first: only those not yet expired (7 days after they were sent) nor deleted (deleteClip), whether heard or not, so a count of the unheard is the touchscreen's unread badge. Each one's file is at getClipMedia. Cheap to ask often (every 30 s, say), as it doesn't ask Matrix.
+     */
+    get: operations["listClips"];
+    put?: never;
+    /**
+     * Send a voice or video clip to one or more touchscreens.
+     * @description The clip the touchscreen recorded, as a multipart form (ClipUpload): the WebM file, whether it's a voice (`audio`) or video (`video`) clip, its length, and the device id of each touchscreen it goes to (a `recipients` part each, from listClipRecipients). It lands in each one's inbox (listClips) at once, and is gone from them all, file and all, 7 days after it was sent. At most 20 MB (20,000,000 bytes) and 60 s. Either every recipient gets it or none does (a 4xx or 5xx sends it to nobody).
+     */
+    post: operations["sendClip"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/clips/{id}/media": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A clip's file, to play.
+     * @description The WebM file of a clip in the touchscreen's inbox, as it was sent, its Content-Type `audio/webm` for a voice clip and `video/webm` for a video one (its ClipKind). It takes the device's secret like every route, so a touchscreen reads it with fetch into a Blob and plays it from an object URL (URL.createObjectURL), as a `<video>` or `<audio>` can't send the secret itself. Fetching it doesn't mark the clip heard (markClipHeard).
+     */
+    get: operations["getClipMedia"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/clips/{id}/heard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark a clip in the inbox heard.
+     * @description Marks the clip heard (its `heard` in listClips), as the touchscreen does when it starts playing it, so it no longer counts as unread. Answered the same when it already was; a clip can't be marked unheard again.
+     */
+    post: operations["markClipHeard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/devices/clips/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete a clip from the inbox.
+     * @description Takes the clip out of this touchscreen's inbox for good; the other recipients of the same clip keep theirs. The server removes its message from Matrix, and the file once no inbox has the clip any more, itself (at once, or later if Matrix can't be reached then), so the touchscreen is answered as soon as it's out of the inbox. Answered the same for a clip that's already gone (deleted, expired, or never this touchscreen's).
+     */
+    delete: operations["deleteClip"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/backgrounds/{digest}": {
     parameters: {
       query?: never;
@@ -2001,6 +2105,73 @@ export interface components {
       lines: components["schemas"]["StoredLineStatus"] | null;
       stations: components["schemas"]["StoredStationDisruptions"] | null;
     };
+    /** @description A clip in one touchscreen's inbox, as listClips names it: the server's own id, which a touchscreen only sends back (getClipMedia, markClipHeard, deleteClip) and never reads anything into. The same clip sent to two touchscreens has a different id in each one's inbox. */
+    ClipId: string;
+    /**
+     * @description A voice clip (`audio`: WebM with Opus, `audio/webm`) or a video clip (`video`: WebM with VP8 or VP9 and Opus, `video/webm`).
+     * @enum {string}
+     */
+    ClipKind: "audio" | "video";
+    /** @description A clip's length in whole milliseconds, as the touchscreen that recorded it measured it: at most 60 s, with a second's allowance for a recorder that stops a little late. */
+    ClipDurationMs: number;
+    /** @description A touchscreen as clips name it, as a recipient (ClipRecipients) or as a clip's sender (Clip). */
+    ClipTablet: {
+      device_id: components["schemas"]["DeviceId"];
+      /** @description What the settings site calls it: the name its owner gave it, else its owner's slug for it, else "Screen" and the start of its device id. Never empty. */
+      name: string;
+    };
+    /** @description The touchscreens a clip can be sent to (listClipRecipients): every other paired touchscreen on the server. */
+    ClipRecipients: {
+      /** @description Sorted by name, case-insensitively; empty when there is no other. */
+      tablets: components["schemas"]["ClipTablet"][];
+    };
+    /** @description What sendClip takes, as a multipart/form-data form: a part per field, and a `recipients` part per recipient. */
+    ClipUpload: {
+      /**
+       * Format: binary
+       * @description The clip, a WebM file as the touchscreen's MediaRecorder wrote it (`audio/webm` or `video/webm`, as `kind` says), at most 20 MB (20,000,000 bytes).
+       */
+      file: string;
+      kind: components["schemas"]["ClipKind"];
+      duration_ms: components["schemas"]["ClipDurationMs"];
+      /** @description The device id of each touchscreen it goes to, one `recipients` part each, every one from listClipRecipients. */
+      recipients: components["schemas"]["DeviceId"][];
+    };
+    /** @description What sendClip answers once the clip is in each recipient's inbox. */
+    ClipSent: {
+      /** @description The recipients it went to, in the order they were sent; all of them. */
+      sent_to: components["schemas"]["DeviceId"][];
+    };
+    /** @description A clip in a touchscreen's inbox (ClipInbox). */
+    Clip: {
+      id: components["schemas"]["ClipId"];
+      /** @description The touchscreen that sent it, named as it is now. */
+      from: components["schemas"]["ClipTablet"];
+      kind: components["schemas"]["ClipKind"];
+      duration_ms: components["schemas"]["ClipDurationMs"];
+      /**
+       * Format: date-time
+       * @description When the server took it (sendClip), with its offset.
+       */
+      sent_at: string;
+      /**
+       * Format: date-time
+       * @description When it's gone from the inbox, file and all, 7 days after `sent_at`.
+       */
+      expires_at: string;
+      /** @description Whether this touchscreen has marked it heard (markClipHeard); false is unread. */
+      heard: boolean;
+    };
+    /** @description A touchscreen's inbox (listClips): the clips sent to it that haven't expired and it hasn't deleted. */
+    ClipInbox: {
+      /** @description Newest first (by `sent_at`); empty when there are none. */
+      clips: components["schemas"]["Clip"][];
+    };
+    /**
+     * Format: binary
+     * @description A clip's WebM file, its own bytes as they were sent (getClipMedia).
+     */
+    ClipMedia: string;
   };
   responses: never;
   parameters: never;
@@ -2136,6 +2307,16 @@ export type StopArrivals = components["schemas"]["StopArrivals"];
 export type DeviceNotices = components["schemas"]["DeviceNotices"];
 export type EnturStopNotices = components["schemas"]["EnturStopNotices"];
 export type TflStopNotices = components["schemas"]["TflStopNotices"];
+export type ClipId = components["schemas"]["ClipId"];
+export type ClipKind = components["schemas"]["ClipKind"];
+export type ClipDurationMs = components["schemas"]["ClipDurationMs"];
+export type ClipTablet = components["schemas"]["ClipTablet"];
+export type ClipRecipients = components["schemas"]["ClipRecipients"];
+export type ClipUpload = components["schemas"]["ClipUpload"];
+export type ClipSent = components["schemas"]["ClipSent"];
+export type Clip = components["schemas"]["Clip"];
+export type ClipInbox = components["schemas"]["ClipInbox"];
+export type ClipMedia = components["schemas"]["ClipMedia"];
 export type $defs = Record<string, never>;
 export interface operations {
   registerDevice: {
@@ -3531,6 +3712,304 @@ export interface operations {
       };
       /** @description NRK couldn't be reached or refused; try again shortly. */
       502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listClipRecipients: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The touchscreens, by name. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClipRecipients"];
+        };
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The device isn't paired yet, or isn't a touchscreen. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Clips are switched off on this server (it has no Matrix application service set up). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listClips: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The inbox, newest first. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClipInbox"];
+        };
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The device isn't paired yet, or isn't a touchscreen. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Clips are switched off on this server (it has no Matrix application service set up). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  sendClip: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ClipUpload"];
+      };
+    };
+    responses: {
+      /** @description The clip is in each recipient's inbox. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ClipSent"];
+        };
+      };
+      /** @description A form ClipUpload doesn't allow (no file, a `kind` that isn't audio or video, a `duration_ms` that isn't a whole number from 1 to 61,000, no recipients), a file that isn't WebM, or a recipient that isn't in listClipRecipients' list (the touchscreen itself among them). */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The device isn't paired yet, or isn't a touchscreen. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A file over 20 MB. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The Matrix homeserver couldn't be reached or refused; nothing was sent, so try again. */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Clips are switched off on this server (it has no Matrix application service set up). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getClipMedia: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The clip's id, as listClips answered it. */
+        id: components["schemas"]["ClipId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The clip's bytes. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "audio/webm": components["schemas"]["ClipMedia"];
+          "video/webm": components["schemas"]["ClipMedia"];
+        };
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such clip in this touchscreen's inbox (one sent to another, expired or deleted). */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The device isn't paired yet, or isn't a touchscreen. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The Matrix homeserver couldn't be reached or refused; try again shortly. */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Clips are switched off on this server (it has no Matrix application service set up). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  markClipHeard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The clip's id, as listClips answered it. */
+        id: components["schemas"]["ClipId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The clip is heard. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such clip in this touchscreen's inbox (one sent to another, expired or deleted). */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The device isn't paired yet, or isn't a touchscreen. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Clips are switched off on this server (it has no Matrix application service set up). */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteClip: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The clip's id, as listClips answered it. */
+        id: components["schemas"]["ClipId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The clip isn't in the inbox (any more). */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The device isn't paired yet, or isn't a touchscreen. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Clips are switched off on this server (it has no Matrix application service set up). */
+      503: {
         headers: {
           [name: string]: unknown;
         };

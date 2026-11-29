@@ -17,7 +17,8 @@ store.yaml is the one source. From it this writes:
   OpenAPI document as the models: `import type { ConfigResponse } from ".../countdown_api/store"`; and the HTTP
   routes' `paths` and `operations`.
 - client.ts: a typed function per route, named by its operationId, so a TypeScript caller never writes a path: a call
-  (`getConfig(client)`) for each route of the devices' API, and a URL builder (`registerTouchscreenUrl(base, query)`)
+  (`getConfig(client)`) for each route of the devices' API (a multipart form's file a Blob, as a file answered as its
+  own bytes is), and a URL builder (`registerTouchscreenUrl(base, query)`)
   for each settings-site page a device sends a browser to, and for each image a screen loads itself. Typed by
   store.d.ts's `operations`; plain fetch, nothing to install.
 - store.json: store.yaml as JSON, for anything that reads the contract without PyYAML.
@@ -404,6 +405,9 @@ CLIENT_RUNTIME = """\
  * - The images a screen loads itself (an `<img>` or CSS, with no secret): a URL builder too,
  *   `getBackgroundImageUrl(base, path)`.
  * - An event stream, which a device reads itself with fetch and its secret: a URL builder, `getFeedUrl(base)`.
+ * - A multipart form (`sendClip(client, form)`) takes its file fields as a Blob and sends a FormData, a part per
+ *   field and one per item of an array; and a file answered as its own bytes (`getClipMedia(client, path)`) is
+ *   `data` as a Blob.
  */
 import type { operations } from "./store.js";
 
@@ -447,7 +451,25 @@ interface Call extends RequestOptions {
   readonly query?: Query;
   readonly secret: boolean;
   readonly body?: unknown;
+  readonly form?: Form;
   readonly json: boolean;
+  readonly blob?: boolean;
+}
+
+type FormValue = string | number | boolean | Blob;
+type Form = { readonly [name: string]: FormValue | readonly FormValue[] | undefined };
+
+/** `form` as a multipart body: a part per field, one per item of an array, a Blob as a file. */
+function formData(form: Form): FormData {
+  const result = new FormData();
+  for (const [name, value] of Object.entries(form)) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item !== undefined) {
+        result.append(name, item instanceof Blob ? item : String(item));
+      }
+    }
+  }
+  return result;
 }
 
 async function request<T>(client: Client, call: Call): Promise<Result<T>> {
@@ -463,6 +485,9 @@ async function request<T>(client: Client, call: Call): Promise<Result<T>> {
     headers.set("Content-Type", "application/json");
     init.body = JSON.stringify(call.body);
   }
+  if (call.form !== undefined) {
+    init.body = formData(call.form); // fetch sets its Content-Type, with the boundary.
+  }
   if (call.signal) {
     init.signal = call.signal;
   }
@@ -472,7 +497,8 @@ async function request<T>(client: Client, call: Call): Promise<Result<T>> {
     const isJson = response.headers.get("Content-Type")?.includes("json") ?? false;
     return { error: isJson && text ? JSON.parse(text) : text, response };
   }
-  return { data: (call.json ? await response.json() : undefined) as T, response };
+  const data = call.json ? await response.json() : call.blob ? await response.blob() : undefined;
+  return { data: data as T, response };
 }
 """
 
@@ -482,8 +508,9 @@ _HTTP_METHODS = ("get", "put", "post", "delete", "patch")
 def render_client(contract: dict[str, Any]) -> str:
     """Return client.ts: CLIENT_RUNTIME, then a call per JSON route and a URL builder per page or image."""
     parts = ["// noinspection JSUnusedGlobalSymbols", f"// {HEADER.removeprefix('# ')}", CLIENT_RUNTIME]
+    defs = contract.get("$defs", {})
     parts.extend(
-        _render_operation(path, method, item[method])
+        _render_operation(path, method, item[method], defs)
         for path, item in contract.get("paths", {}).items()
         for method in _HTTP_METHODS
         if method in item
@@ -491,7 +518,7 @@ def render_client(contract: dict[str, Any]) -> str:
     return "\n".join(part for part in parts if part)
 
 
-def _render_operation(path: str, method: str, operation: dict[str, Any]) -> str:
+def _render_operation(path: str, method: str, operation: dict[str, Any], defs: dict[str, Any]) -> str:
     name = operation["operationId"]
     op = f'operations["{name}"]'
     success = {status: response for status, response in operation["responses"].items() if status.startswith("2")}
@@ -502,8 +529,10 @@ def _render_operation(path: str, method: str, operation: dict[str, Any]) -> str:
         return ""  # A page's own form posts it.
     if kinds == {"application/octet-stream"}:
         return ""  # An e-paper screen's frame: no TypeScript device reads one (see cpp/countdown_api/api.h).
-    if kinds - {"application/json"}:
-        msg = f"{name}: a client.ts call answers JSON or a page, not {sorted(kinds)}"
+    # A file answered as its own bytes (a clip), which the device reads with its secret: a Blob.
+    blob = bool(kinds) and all(kind.startswith(("audio/", "video/")) for kind in kinds)
+    if kinds - {"application/json"} and not blob:
+        msg = f"{name}: a client.ts call answers JSON, a page or a file, not {sorted(kinds)}"
         raise ValueError(msg)
 
     params = _params(operation)
@@ -517,15 +546,16 @@ def _render_operation(path: str, method: str, operation: dict[str, Any]) -> str:
         fields.append("query")
     body = operation.get("requestBody", {}).get("content", {})
     if body:
-        if list(body) != ["application/json"]:
-            msg = f"{name}: a client.ts call sends JSON, not {list(body)}"
-            raise ValueError(msg)
-        args.append(f'body: {op}["requestBody"]["content"]["application/json"]')
-        fields.append("body")
+        field, arg = _body_arg(name, op, body, defs)
+        args.append(arg)
+        fields.append(field)
     args.append("options: RequestOptions = {}")
     secret = any("deviceSecret" in requirement for requirement in operation.get("security", []))
     fields.append(f"secret: {'true' if secret else 'false'}")
-    if kinds:
+    if blob:
+        data = "Blob"
+        fields += ["json: false", "blob: true"]
+    elif kinds:
         statuses = " | ".join(sorted(success))
         data = f'{op}["responses"][{statuses}]["content"]["application/json"]'
         fields.append("json: true")
@@ -537,6 +567,30 @@ def _render_operation(path: str, method: str, operation: dict[str, Any]) -> str:
         f"{_doc(operation, how)}export function {name}({', '.join(args)}): Promise<Result<{data}>> {{\n"
         f"  return request(client, {{ ...options, {', '.join(fields)} }});\n}}\n"
     )
+
+
+def _body_arg(name: str, op: str, body: dict[str, Any], defs: dict[str, Any]) -> tuple[str, str]:
+    """Return the Call field and the argument a route's request body is: JSON (`body`) or a multipart form (`form`).
+
+    A form's files (`format: binary`) are a Blob in its argument, where store.d.ts types them as a string.
+    """
+    if list(body) == ["application/json"]:
+        return "body", f'body: {op}["requestBody"]["content"]["application/json"]'
+    if list(body) != ["multipart/form-data"]:
+        msg = f"{name}: a client.ts call sends JSON or a multipart form, not {list(body)}"
+        raise ValueError(msg)
+    form = f'{op}["requestBody"]["content"]["multipart/form-data"]'
+    if files := _binary_fields(body["multipart/form-data"]["schema"], defs):
+        names = " | ".join(f'"{field}"' for field in files)
+        form = f"Omit<{form}, {names}> & {{ {'; '.join(f'readonly {field}: Blob' for field in files)} }}"
+    return "form", f"form: {form}"
+
+
+def _binary_fields(schema: dict[str, Any], defs: dict[str, Any]) -> list[str]:
+    """Return the fields of a form's schema that are files (`format: binary`), which client.ts takes as a Blob."""
+    if "$ref" in schema:
+        schema = defs[schema["$ref"].removeprefix("#/$defs/")]
+    return [field for field, about in schema.get("properties", {}).items() if about.get("format") == "binary"]
 
 
 def _address_only(path: str, kinds: set[str]) -> str | None:

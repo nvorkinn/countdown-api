@@ -6,7 +6,7 @@ contract's, so a change to one that the schemas don't allow fails here, before e
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from contract_helpers import ROOT, check, check_model, check_schema, check_schema_property, contract
@@ -1073,3 +1073,56 @@ def test_a_touchscreen_config_from_before_its_time_zone_leaves_the_devices_own()
     assert check("TouchscreenConfig", TOUCHSCREEN["config"]).timezone == "Europe/Oslo"
     # The server's, as an e-paper screen's is: not a section of its own.
     assert "timezone" not in contract()["$defs"]["ConfigSection"]["enum"]
+
+
+def test_a_touchscreen_sends_clips_to_the_other_touchscreens_and_finds_theirs_in_its_inbox() -> None:
+    example = fixtures.load("clips.json")
+    me = example["device_id"]
+    recipients = check("ClipRecipients", example["recipients"])
+    names = [tablet.name for tablet in recipients.tablets]
+    assert names == sorted(names, key=str.casefold)
+    assert me not in {tablet.device_id for tablet in recipients.tablets}
+
+    # The form's fields beside its file, each a ClipUpload's; every recipient one from the list, and all of them sent.
+    upload = contract()["$defs"]["ClipUpload"]
+    for field, value in example["send"].items():
+        check_schema_property("ClipUpload", field, value)
+    assert set(example["send"]) | {"file"} == set(upload["required"])
+    assert set(example["send"]["recipients"]) <= {tablet.device_id for tablet in recipients.tablets}
+    assert check("ClipSent", example["sent"]).sent_to == example["send"]["recipients"]
+
+    inbox = check("ClipInbox", example["inbox"])
+    now = datetime.fromisoformat(example["now"])
+    sent = [clip.sent_at for clip in inbox.clips]
+    assert sent == sorted(sent, reverse=True)
+    for clip in inbox.clips:
+        assert clip.expires_at - clip.sent_at == timedelta(days=7)
+        assert clip.sent_at <= now < clip.expires_at
+        assert clip.from_.device_id != me
+    assert {clip.kind for clip in inbox.clips} == {"audio", "video"}
+    assert {clip.heard for clip in inbox.clips} == {True, False}
+    # The model reads the sender as `from`, and writes it back so.
+    assert "from" in json.loads(inbox.clips[0].model_dump_json())
+    assert check("ClipInbox", example["empty_inbox"]).clips == []
+
+    first = inbox.clips[0]
+    assert example["clip_path"] == {"id": first.id}
+    assert example["media_content_type"] == f"{first.kind}/webm"
+    media = contract()["paths"]["/api/devices/clips/{id}/media"]["get"]["responses"]["200"]["content"]
+    assert example["media_content_type"] in media
+
+
+def test_a_clip_is_at_most_a_minute_and_a_second_long_and_goes_to_someone() -> None:
+    jsonschema = pytest.importorskip("jsonschema")
+    check_schema("ClipDurationMs", 61_000)
+    for bad in (0, 61_001, 1.5):
+        with pytest.raises(jsonschema.ValidationError):
+            check_schema("ClipDurationMs", bad)
+    for bad in ([], ["1b2c3d4e5f60", "1b2c3d4e5f60"], ["Kitchen"]):
+        with pytest.raises(jsonschema.ValidationError):
+            check_schema_property("ClipUpload", "recipients", bad)
+    for bad in ("", "a/b", "a" * 65):
+        with pytest.raises(jsonschema.ValidationError):
+            check_schema("ClipId", bad)
+    with pytest.raises(jsonschema.ValidationError):
+        check_schema("ClipKind", "image")

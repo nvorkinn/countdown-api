@@ -11,6 +11,9 @@
  * - The images a screen loads itself (an `<img>` or CSS, with no secret): a URL builder too,
  *   `getBackgroundImageUrl(base, path)`.
  * - An event stream, which a device reads itself with fetch and its secret: a URL builder, `getFeedUrl(base)`.
+ * - A multipart form (`sendClip(client, form)`) takes its file fields as a Blob and sends a FormData, a part per
+ *   field and one per item of an array; and a file answered as its own bytes (`getClipMedia(client, path)`) is
+ *   `data` as a Blob.
  */
 import type { operations } from "./store.js";
 
@@ -54,7 +57,25 @@ interface Call extends RequestOptions {
   readonly query?: Query;
   readonly secret: boolean;
   readonly body?: unknown;
+  readonly form?: Form;
   readonly json: boolean;
+  readonly blob?: boolean;
+}
+
+type FormValue = string | number | boolean | Blob;
+type Form = { readonly [name: string]: FormValue | readonly FormValue[] | undefined };
+
+/** `form` as a multipart body: a part per field, one per item of an array, a Blob as a file. */
+function formData(form: Form): FormData {
+  const result = new FormData();
+  for (const [name, value] of Object.entries(form)) {
+    for (const item of Array.isArray(value) ? value : [value]) {
+      if (item !== undefined) {
+        result.append(name, item instanceof Blob ? item : String(item));
+      }
+    }
+  }
+  return result;
 }
 
 async function request<T>(client: Client, call: Call): Promise<Result<T>> {
@@ -70,6 +91,9 @@ async function request<T>(client: Client, call: Call): Promise<Result<T>> {
     headers.set("Content-Type", "application/json");
     init.body = JSON.stringify(call.body);
   }
+  if (call.form !== undefined) {
+    init.body = formData(call.form); // fetch sets its Content-Type, with the boundary.
+  }
   if (call.signal) {
     init.signal = call.signal;
   }
@@ -79,7 +103,8 @@ async function request<T>(client: Client, call: Call): Promise<Result<T>> {
     const isJson = response.headers.get("Content-Type")?.includes("json") ?? false;
     return { error: isJson && text ? JSON.parse(text) : text, response };
   }
-  return { data: (call.json ? await response.json() : undefined) as T, response };
+  const data = call.json ? await response.json() : call.blob ? await response.blob() : undefined;
+  return { data: data as T, response };
 }
 
 /**
@@ -481,6 +506,107 @@ export function putPodcastProgress(
     method: "PUT",
     path: `/api/devices/podcasts/${encodeURIComponent(path.podcast_id)}/episodes/${encodeURIComponent(path.episode_id)}/progress`,
     body,
+    secret: true,
+    json: false,
+  });
+}
+
+/**
+ * The touchscreens a clip can be sent to.
+ *
+ * `GET /api/devices/clips/recipients`, with the device's secret.
+ */
+export function listClipRecipients(
+  client: Client,
+  options: RequestOptions = {},
+): Promise<Result<operations["listClipRecipients"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, {
+    ...options,
+    method: "GET",
+    path: "/api/devices/clips/recipients",
+    secret: true,
+    json: true,
+  });
+}
+
+/**
+ * The touchscreen's inbox of clips.
+ *
+ * `GET /api/devices/clips`, with the device's secret.
+ */
+export function listClips(
+  client: Client,
+  options: RequestOptions = {},
+): Promise<Result<operations["listClips"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, { ...options, method: "GET", path: "/api/devices/clips", secret: true, json: true });
+}
+
+/**
+ * Send a voice or video clip to one or more touchscreens.
+ *
+ * `POST /api/devices/clips`, with the device's secret.
+ */
+export function sendClip(
+  client: Client,
+  form: Omit<operations["sendClip"]["requestBody"]["content"]["multipart/form-data"], "file"> & { readonly file: Blob },
+  options: RequestOptions = {},
+): Promise<Result<operations["sendClip"]["responses"][201]["content"]["application/json"]>> {
+  return request(client, { ...options, method: "POST", path: "/api/devices/clips", form, secret: true, json: true });
+}
+
+/**
+ * A clip's file, to play.
+ *
+ * `GET /api/devices/clips/{id}/media`, with the device's secret.
+ */
+export function getClipMedia(
+  client: Client,
+  path: operations["getClipMedia"]["parameters"]["path"],
+  options: RequestOptions = {},
+): Promise<Result<Blob>> {
+  return request(client, {
+    ...options,
+    method: "GET",
+    path: `/api/devices/clips/${encodeURIComponent(path.id)}/media`,
+    secret: true,
+    json: false,
+    blob: true,
+  });
+}
+
+/**
+ * Mark a clip in the inbox heard.
+ *
+ * `POST /api/devices/clips/{id}/heard`, with the device's secret.
+ */
+export function markClipHeard(
+  client: Client,
+  path: operations["markClipHeard"]["parameters"]["path"],
+  options: RequestOptions = {},
+): Promise<Result<undefined>> {
+  return request(client, {
+    ...options,
+    method: "POST",
+    path: `/api/devices/clips/${encodeURIComponent(path.id)}/heard`,
+    secret: true,
+    json: false,
+  });
+}
+
+/**
+ * Delete a clip from the inbox.
+ *
+ * `DELETE /api/devices/clips/{id}`, with the device's secret.
+ */
+export function deleteClip(
+  client: Client,
+  path: operations["deleteClip"]["parameters"]["path"],
+  options: RequestOptions = {},
+): Promise<Result<undefined>> {
+  return request(client, {
+    ...options,
+    method: "DELETE",
+    path: `/api/devices/clips/${encodeURIComponent(path.id)}`,
     secret: true,
     json: false,
   });
