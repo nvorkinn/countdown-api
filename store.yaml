@@ -2851,6 +2851,14 @@ $defs:
         description: >-
           Whether a touchscreen can set its screen's brightness (its config's brightness_control). Only a touchscreen
           says; left out is false.
+      name:
+        type: string
+        minLength: 1
+        maxLength: 64
+        description: >-
+          The name the device was given where it was made, such as a friend's touchscreen's own (The Norbeats). A new
+          device starts with it as its name, which the other touchscreens and the settings site show (its owner can
+          still rename it there); left out, the device has none until its owner gives it one.
     required:
     - secret
     - width
