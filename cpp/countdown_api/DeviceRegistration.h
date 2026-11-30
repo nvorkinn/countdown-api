@@ -34,6 +34,10 @@ struct DeviceRegistration {
   // Whether a touchscreen can set its screen's brightness (its config's brightness_control). Only a touchscreen says;
   // left out is false.
   std::optional<bool> brightness_control;
+  // The name the device was given where it was made, such as a friend's touchscreen's own (The Norbeats). A new device
+  // starts with it as its name, which the other touchscreens and the settings site show (its owner can still rename it
+  // there); left out, the device has none until its owner gives it one.
+  std::optional<std::string> name;
 
   // This as JSON, as the contract's DeviceRegistration says: a field that isn't set is left out.
   std::string toJson() const;
@@ -62,6 +66,7 @@ inline void writeJson(std::string& out, const DeviceRegistration& value) {
   object.field("height", value.height);
   object.field("format", value.format);
   object.field("brightness_control", value.brightness_control);
+  object.field("name", value.name);
   object.end();
 }
 

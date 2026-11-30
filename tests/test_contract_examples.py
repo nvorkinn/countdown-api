@@ -256,6 +256,8 @@ def test_touchscreen_registers_on_the_screens_route_and_reads_and_saves_its_conf
     assert registration.type == "touchscreen"
     # An e-paper screen registers on the same route, with its frame format as well as its size, and no type.
     assert check("DeviceRegistration", TOUCHSCREEN["epaper_registration"]).type is None
+    # A friend's touchscreen registers with the name it was given, which it starts with.
+    assert check("DeviceRegistration", TOUCHSCREEN["friend_registration"]).name == "Lucas Loops"
     assert check("DeviceRegistered", TOUCHSCREEN["registered"]).device_id == device_id
     # Its config, with its size as it registered (paired by token, it never has a pairing code).
     config = check("ConfigResponse", TOUCHSCREEN["config"])
