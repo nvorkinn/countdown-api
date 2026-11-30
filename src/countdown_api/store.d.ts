@@ -1102,6 +1102,8 @@ export interface components {
        * @default false
        */
       brightness_control: boolean;
+      /** @description The name the device was given where it was made, such as a friend's touchscreen's own (The Norbeats). A new device starts with it as its name, which the other touchscreens and the settings site show (its owner can still rename it there); left out, the device has none until its owner gives it one. */
+      name?: string;
     };
     /** @description What POST /api/devices/register answers. */
     DeviceRegistered: {
