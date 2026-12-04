@@ -1,5 +1,5 @@
 repos:
-  # Ruff from uv.lock, so commits are checked by the same version as CI and Dependabot's uv updates bump it.
+  # Ruff from uv.lock, so commits are checked by the same version as CI and Renovate's uv.lock updates bump it.
   - repo: local
     hooks:
       - id: ruff-check
