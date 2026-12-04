@@ -989,6 +989,51 @@ def test_mta_departures_are_a_stations_both_directions_under_its_key() -> None:
     assert check("DepartureStop", {"source": keys.MTA, "id": times_square.stop_id}).source == "mta"
 
 
+def test_la_metro_rail_departures_are_a_stations_both_directions_under_its_key() -> None:
+    example = fixtures.load("departures_lametro_rail.json")
+    assert example["ttl_s"] == keys.DEPARTURES_TTL_S
+    for stop in example["stops"]:
+        departures = check("StopDepartures", stop["value"])
+        assert stop["key"] == keys.departures(departures.stop_id)
+        # The feed and the station's GTFS parent station, as rail and bus stop ids overlap.
+        assert departures.stop_id.startswith("LAMETRO:rail:")
+        assert departures.mode == "metro"
+        times = [departure.expected_at for departure in departures.departures]
+        assert times == sorted(times)  # soonest first
+        for departure in departures.departures:
+            assert (departure.mode, departure.scheduled, departure.platform) == ("metro", False, None)
+            assert departure.line in {"A", "B", "C", "D", "E", "K"}
+            assert departure.vehicle_id is not None
+    metro_center = check("StopDepartures", example["stops"][0]["value"])
+    # Both directions in one list, the destination telling the way.
+    assert {(departure.line, departure.destination) for departure in metro_center.departures} == {
+        ("A", "Downtown Long Beach Station"),
+        ("A", "APU / Citrus College Station"),
+        ("E", "Downtown Santa Monica Station"),
+        ("E", "Atlantic Station"),
+    }
+    assert check("DepartureStop", {"source": keys.LAMETRO, "id": metro_center.stop_id}).source == "lametro"
+
+
+def test_la_metro_bus_departures_are_one_side_of_the_streets_under_its_key() -> None:
+    example = fixtures.load("departures_lametro_bus.json")
+    assert example["ttl_s"] == keys.DEPARTURES_TTL_S
+    for stop in example["stops"]:
+        departures = check("StopDepartures", stop["value"])
+        assert stop["key"] == keys.departures(departures.stop_id)
+        assert departures.stop_id.startswith("LAMETRO:bus:")
+        assert departures.mode == "bus"
+        times = [departure.expected_at for departure in departures.departures]
+        assert times == sorted(times)  # soonest first
+        for departure in departures.departures:
+            assert (departure.mode, departure.scheduled, departure.platform) == ("bus", False, None)
+            assert departure.vehicle_id is not None
+    first = check("StopDepartures", example["stops"][0]["value"])
+    assert {departure.line for departure in first.departures} == {"2", "10/48"}
+    assert example["stops"][-1]["value"]["departures"] == []  # nothing due is still written
+    assert check("DepartureStop", {"source": keys.LAMETRO, "id": first.stop_id}).source == "lametro"
+
+
 def test_us_locations_are_where_each_zip_code_is_or_that_it_isnt_one() -> None:
     example = fixtures.load("location_us.json")
     assert example["ttl_s"] == keys.LOCATION_TTL_S

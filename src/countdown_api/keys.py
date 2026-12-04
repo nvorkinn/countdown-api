@@ -44,7 +44,13 @@ NRK = "nrk"
 # mta: MTA New York City Transit subway station ids: MTA: and the station's GTFS parent stop id (MTA:127, Times Sq-42
 # St), whose departures both ways the MTA provider reads from MTA's GTFS-realtime feeds.
 MTA = "mta"
-SOURCES = (TFL, ENTUR, WEATHER, GLOW, SPOTIFY, DEVELOPER, PARCEL, POSTCODE, BACKGROUND, ADDRESS, NRK, MTA)
+# lametro: LA Metro (Los Angeles County Metropolitan Transportation Authority) stop ids, rail and bus, each naming its
+# feed, as Metro's rail and bus GTFS stop ids overlap (81403 is in both): LAMETRO:rail: and a Metro Rail station's GTFS
+# parent station (LAMETRO:rail:80122S, 7th Street / Metro Center Station), whose departures both ways, from all of its
+# platforms, the LA Metro provider reads; or LAMETRO:bus: and a bus stop's GTFS stop_id (LAMETRO:bus:3), one side of the
+# street, as Metro's bus stops have no parent stations.
+LAMETRO = "lametro"
+SOURCES = (TFL, ENTUR, WEATHER, GLOW, SPOTIFY, DEVELOPER, PARCEL, POSTCODE, BACKGROUND, ADDRESS, NRK, MTA, LAMETRO)
 
 
 def subscription(source: str) -> str:
@@ -396,10 +402,11 @@ def departures(stop_id: str) -> str:
 
     A Redis string of models.StopDepartures (json), with a TTL of 120 s.
 
-    Written by countdown's TfL, Entur and MTA providers, for every stop in v1:sub:tfl, v1:sub:entur and v1:sub:mta. Read
-    by the arrivals panels, and the broker's getArrivals.
+    Written by countdown's TfL, Entur, MTA and LA Metro providers, for every stop in v1:sub:tfl, v1:sub:entur,
+    v1:sub:mta and v1:sub:lametro. Read by the arrivals panels, and the broker's getArrivals.
 
-    Example: countdown_api.fixtures, departures.json, departures_mta.json.
+    Example: countdown_api.fixtures, departures.json, departures_mta.json, departures_lametro_rail.json,
+    departures_lametro_bus.json.
     """
     return f"v1:departures:{stop_id}"
 
@@ -745,7 +752,8 @@ NWS_TTL_S = 1800
 
 # `v1:notices:mta-alerts`: MTA New York City Transit's subway service alerts (its camsys/subway-alerts.json
 # GTFS-realtime feed) for the whole subway, each alert kept to what the notice board uses: one key, not one per station,
-# as the feed answers for the whole network at once.
+# as the feed answers for the whole network at once. LA Metro has no such key: Metro publishes no GTFS-realtime alerts
+# feed, so its stops have no notices.
 # A Redis string of models.StoredMtaAlerts (json), with a TTL of 600 s.
 # Written by countdown's MTA alerts provider, while any stop is in v1:sub:mta. Read by the notice board, and the
 # broker's getNotices, each picking out the alerts in force about its own MTA stations: those naming one of them, or

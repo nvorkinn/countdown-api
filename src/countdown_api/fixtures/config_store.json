@@ -18,7 +18,7 @@
     "apple_music_enabled": false,
     "developer_enabled": true,
     "parcels_enabled": true,
-    "tfl_stop_ids": ["490000077E", "940GZZLUOVL", "NSR:StopPlace:58381", "MTA:127"],
+    "tfl_stop_ids": ["490000077E", "940GZZLUOVL", "NSR:StopPlace:58381", "MTA:127", "LAMETRO:rail:80122S"],
     "orientation": "vertical",
     "width": 480,
     "height": 800,
@@ -56,6 +56,10 @@
         {
           "source": "mta",
           "id": "MTA:127"
+        },
+        {
+          "source": "lametro",
+          "id": "LAMETRO:rail:80122S"
         }
       ],
       "group_by_route": false

@@ -1,0 +1,58 @@
+{
+  "about": "Los Angeles Metro bus stops' departures as countdown's LA Metro provider stores them under v1:departures:<stop id>: a bus stop on routes 2 and 10/48 (LAMETRO:bus:3, the feed and its GTFS stop_id), from Metro's bus GTFS-realtime feed. A bus stop is one side of the street, so its departures go one way; soonest first, each departure's line the route's route_short_name, its destination the trip's last stop's name, its platform null, its vehicle id the trip's id, its mode bus (the stop's) and scheduled false. A stop with nothing due is written too, with no departures (LAMETRO:bus:4, overnight). Made up, in the shape of Metro's feeds.",
+  "ttl_s": 120,
+  "stops": [
+    {
+      "key": "v1:departures:LAMETRO:bus:3",
+      "value": {
+        "fetched_at": "2026-12-01T17:00:00Z",
+        "stop_id": "LAMETRO:bus:3",
+        "name": "Broadway / 5th",
+        "mode": "bus",
+        "stop_letter": null,
+        "modes": [],
+        "departures": [
+          {
+            "line": "2",
+            "destination": "Westwood / Le Conte",
+            "expected_at": "2026-12-01T17:02:00Z",
+            "platform": null,
+            "vehicle_id": "10002001234567",
+            "mode": "bus",
+            "scheduled": false
+          },
+          {
+            "line": "10/48",
+            "destination": "Washington / Fairfax",
+            "expected_at": "2026-12-01T17:06:30Z",
+            "platform": null,
+            "vehicle_id": "10010481234568",
+            "mode": "bus",
+            "scheduled": false
+          },
+          {
+            "line": "2",
+            "destination": "Westwood / Le Conte",
+            "expected_at": "2026-12-01T17:14:10Z",
+            "platform": null,
+            "vehicle_id": "10002001234569",
+            "mode": "bus",
+            "scheduled": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "v1:departures:LAMETRO:bus:4",
+      "value": {
+        "fetched_at": "2026-12-01T10:30:00Z",
+        "stop_id": "LAMETRO:bus:4",
+        "name": "Broadway / 4th",
+        "mode": "bus",
+        "stop_letter": null,
+        "modes": [],
+        "departures": []
+      }
+    }
+  ]
+}
