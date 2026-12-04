@@ -42,6 +42,12 @@ sources:
   mta: >-
     MTA New York City Transit subway station ids: MTA: and the station's GTFS parent stop id (MTA:127, Times Sq-42 St),
     whose departures both ways the MTA provider reads from MTA's GTFS-realtime feeds.
+  lametro: >-
+    LA Metro (Los Angeles County Metropolitan Transportation Authority) stop ids, rail and bus, each naming its feed,
+    as Metro's rail and bus GTFS stop ids overlap (81403 is in both): LAMETRO:rail: and a Metro Rail station's GTFS
+    parent station (LAMETRO:rail:80122S, 7th Street / Metro Center Station), whose departures both ways, from all of
+    its platforms, the LA Metro provider reads; or LAMETRO:bus: and a bus stop's GTFS stop_id (LAMETRO:bus:3), one
+    side of the street, as Metro's bus stops have no parent stations.
 
 # Every key and channel that crosses the boundary. Each becomes a builder (or, with no parameter, a constant) of the
 # same name in countdown_api.keys; a TTL becomes <NAME>_TTL_S or <NAME>_TTL_MS there. `redis` is the Redis type;
@@ -296,15 +302,18 @@ keys:
   departures:
     pattern: "v1:departures:{stop_id}"
     params:
-      stop_id: the stop's id at its source (DepartureStop's id), TfL's, Entur's and the MTA's sharing the namespace.
+      stop_id: >-
+        the stop's id at its source (DepartureStop's id), TfL's, Entur's, the MTA's and LA Metro's sharing the
+        namespace.
     redis: string
     value: StopDepartures
     encoding: json
     ttl_s: 120
     written_by: >-
-      countdown's TfL, Entur and MTA providers, for every stop in v1:sub:tfl, v1:sub:entur and v1:sub:mta
+      countdown's TfL, Entur, MTA and LA Metro providers, for every stop in v1:sub:tfl, v1:sub:entur, v1:sub:mta and
+      v1:sub:lametro
     read_by: the arrivals panels, and the broker's getArrivals
-    examples: [departures.json, departures_mta.json]
+    examples: [departures.json, departures_mta.json, departures_lametro_rail.json, departures_lametro_bus.json]
     description: >-
       A stop's next departures, soonest first, whichever country and mode. A stop with nothing due is still written,
       with no departures, so "nothing due" isn't taken for "no data".
@@ -553,7 +562,8 @@ keys:
     description: >-
       MTA New York City Transit's subway service alerts (its camsys/subway-alerts.json GTFS-realtime feed) for the
       whole subway, each alert kept to what the notice board uses: one key, not one per station, as the feed answers
-      for the whole network at once.
+      for the whole network at once. LA Metro has no such key: Metro publishes no GTFS-realtime alerts feed, so its
+      stops have no notices.
   bins:
     pattern: "v1:bins:{address}"
     params:
@@ -884,7 +894,9 @@ paths:
         London's (TfL) and Norway's (Entur) stops matching the text, asked at once: Norway's first when the text has
         æ, ø or å, London's first otherwise. A Norwegian station is followed by its platforms (or stop poles),
         indented under it. New York's subway stations (MTA, source mta) match too, after both, a station once for
-        both its directions. Each result's `value` is the stop as the config's arrivals has it, to add to
+        both its directions, and so do Los Angeles County's Metro Rail stations and bus stops (LA Metro, source
+        lametro), a rail station once for both its directions, a bus stop once for its side of the street. Each
+        result's `value` is the stop as the config's arrivals has it, to add to
         `arrivals.stops`. On the settings site (APP_HOST) it takes the person's login instead of a secret.
       security:
       - deviceSecret: []
@@ -1151,8 +1163,9 @@ paths:
         searchStops answers a stop, each with how far it is: for a setup wizard's location step, which offers the
         stops near the postcode picked (its latitude and longitude). Each result's `value` is the stop as the config's
         arrivals has it, to add to `arrivals.stops`. In New York City, the MTA's subway stations near it (source
-        mta) instead. Elsewhere there are no results; Norway's stops (Entur) may come later, as results of this same
-        shape. For paired devices only.
+        mta) instead; in Los Angeles County, LA Metro's rail stations and bus stops near it (source lametro).
+        Elsewhere there are no results; Norway's stops (Entur) may come later, as results of this same shape. For
+        paired devices only.
       security:
       - deviceSecret: []
       parameters:
@@ -2568,18 +2581,21 @@ $defs:
         - tfl
         - entur
         - mta
+        - lametro
         type: string
         description: Where it's from, as `value.source`.
       area:
         type: string
         description: >-
           The town or district it's in, to tell stops of the same name apart (a New York station's borough,
-          "Manhattan"); may be empty.
+          "Manhattan"; for LA Metro, the stop's city where the server has one, "Pasadena", else "Los Angeles"); may be
+          empty.
       mode:
         type: string
         description: >-
           What it's for, for its icon: tube, metro, subway (New York's), tram, rail, water or bus (a bus stop shows its
-          `letter`), or another mode, shown as a bus stop is.
+          `letter`), or another mode, shown as a bus stop is. An LA Metro rail station is metro (its A, C, E and K
+          lines are light rail and B and D subway, but one icon is clearer) and an LA Metro bus stop bus.
       letter:
         type: string
         description: Its stop letter or platform code; may be empty.
@@ -2696,17 +2712,22 @@ $defs:
         - tfl
         - entur
         - mta
+        - lametro
         type: string
         description: >-
           Who to ask for the stop's departures. tfl is Transport for London; entur is Norway's national journey
           planner (Ruter and every other Norwegian operator); mta is MTA New York City Transit's subway (its
-          GTFS-realtime feeds, subway only).
+          GTFS-realtime feeds, subway only); lametro is LA Metro, the Los Angeles County Metropolitan Transportation
+          Authority (its rail and bus GTFS-realtime feeds).
       id:
         type: string
         description: >-
           The stop's id at its source. A NaPTAN id for tfl (490000077E, 940GZZLUOVL); an NSR StopPlace or Quay for
           entur (NSR:StopPlace:58381, NSR:Quay:7333); for mta, "MTA:" and the station's GTFS parent stop id (MTA:127,
-          Times Sq-42 St), the station both ways, never one direction's platform (127N).
+          Times Sq-42 St), the station both ways, never one direction's platform (127N); for lametro, the feed and its
+          GTFS stop id, as rail and bus stop ids overlap: "LAMETRO:rail:" and a Metro Rail station's parent station
+          (LAMETRO:rail:80122S, 7th Street / Metro Center Station), the station both ways from all its platforms, or
+          "LAMETRO:bus:" and a bus stop's stop_id (LAMETRO:bus:3), one side of the street.
     required:
     - source
     - id
@@ -3180,8 +3201,8 @@ $defs:
         - type: 'null'
         default: null
         description: >-
-          The touchscreen's IANA time zone (Europe/London, Europe/Oslo, America/New_York), for its clock and what
-          counts as today, which it sets its system's to (timedatectl set-timezone). The server's, as an e-paper
+          The touchscreen's IANA time zone, from its ZIP code or postcode (Europe/London, America/Los_Angeles), for
+          its clock and what counts as today, which it sets its system's to (timedatectl set-timezone). The server's, as an e-paper
           screen's is: not a section of its own, and answered as the server has it whatever a whole save
           (putConfig) sends. Null or left out leaves the touchscreen's time zone as it is, so a config from before
           it was added reads the same.
@@ -3911,7 +3932,7 @@ $defs:
   StopDepartures:
     description: >-
       The value of v1:departures:<stop id>: a stop's next departures, whatever the country or mode, in the providers'
-      own shape (TfL's, Entur's and the MTA's answers mapped to one).
+      own shape (TfL's, Entur's, the MTA's and LA Metro's answers mapped to one).
     type: object
     properties:
       fetched_at:
@@ -3923,13 +3944,15 @@ $defs:
       name:
         type: string
         description: >-
-          As the source names it ("Kennington Underground Station"; the MTA's GTFS stop name, "Times Sq-42 St"); a
-          reader shortens it as it likes.
+          As the source names it ("Kennington Underground Station"; the MTA's GTFS stop name, "Times Sq-42 St"; LA
+          Metro's GTFS stop name, "7th Street / Metro Center Station"); a reader shortens it as it likes.
       mode:
         type: string
         description: >-
           The source's own name for the stop's main mode: TfL's bus or tube; Entur's bus, tram, metro, rail, water...
-          (unknown for a stop that lists none); subway for the MTA's.
+          (unknown for a stop that lists none); subway for the MTA's; for LA Metro's, metro for a rail station (the A,
+          C, E and K lines are light rail and B and D subway, but one icon is clearer on a screen) and bus for a bus
+          stop.
       stop_letter:
         anyOf:
         - type: string
@@ -3962,12 +3985,14 @@ $defs:
         type: string
         description: >-
           The line's public code or name ("171", "Northern", "17"); for the MTA, its GTFS route id ("1", "A", "GS",
-          "6X" for the 6's express).
+          "6X" for the 6's express); for LA Metro, a rail line's letter ("A", "B", "C", "D", "E", "K", from route_id
+          801, 802, 803, 805, 804 and 807) or a bus route's route_short_name ("2", "10/48").
       destination:
         type: string
         description: >-
           TfL buses' destination (trimmed at the comma), the Tube's `towards`, Entur's front text, the MTA trip's last
-          stop's name ("Van Cortlandt Park-242 St").
+          stop's name ("Van Cortlandt Park-242 St"), the LA Metro trip's last stop's name ("Downtown Long Beach
+          Station").
       expected_at:
         type: string
         format: date-time
@@ -3981,7 +4006,8 @@ $defs:
           The platform or stop pole where the source says: Entur's quay code, TfL's platformName for a Tube train
           ("Northbound - Platform 1"); null for a TfL bus. For the MTA, the direction's label at the station, as MTA's
           GTFS stations list has it ("Uptown & The Bronx", "Downtown & Brooklyn"), so a screen can split a station's
-          trains by direction.
+          trains by direction. Null from LA Metro: a bus stop is one side of the street, and a rail trip's direction is
+          only a direction_id with an empty headsign, so its `destination` tells the way.
       vehicle_id:
         anyOf:
         - type: string
@@ -3989,16 +4015,17 @@ $defs:
         default: null
         description: >-
           The source's id for the vehicle, the same from one fetch to the next, so a screen can follow it as predictions
-          reorder: TfL's vehicleId (a bus's registration, a train's set number), the MTA's GTFS-realtime trip id; null
-          where the source has none (Entur).
+          reorder: TfL's vehicleId (a bus's registration, a train's set number), the MTA's and LA Metro's
+          GTFS-realtime trip id; null where the source has none (Entur).
       mode:
         anyOf:
         - type: string
         - type: 'null'
         default: null
         description: >-
-          Its mode where a stop serves several (Entur's metro or tram at Majorstuen); subway from the MTA; null from
-          TfL, whose stops serve one (the stop's `mode`).
+          Its mode where a stop serves several (Entur's metro or tram at Majorstuen); subway from the MTA; from LA
+          Metro, the stop's own, metro for a rail station's trains and bus for a bus stop's; null from TfL, whose stops
+          serve one (the stop's `mode`).
       scheduled:
         type: boolean
         default: false
@@ -4006,7 +4033,7 @@ $defs:
           Whether `expected_at` is only the timetable's time, with no live prediction behind it: an Entur call with
           `realtime` false, or a TfL train or bus from the line's timetable, which the TfL provider adds while TfL
           predicts nothing for that line at the stop (the first trains of the morning, before the line opens). False
-          from the MTA, as its GTFS-realtime feeds' times are its predictions.
+          from the MTA and LA Metro, as their GTFS-realtime feeds' times are their predictions.
     required:
     - line
     - destination
@@ -4856,6 +4883,7 @@ $defs:
         - tfl
         - entur
         - mta
+        - lametro
         type: string
       id:
         type: string

@@ -188,6 +188,7 @@ def test_the_keys_are_what_they_were() -> None:
         "address",
         "nrk",
         "mta",
+        "lametro",
     )
     assert keys.background_place("london-gb-2643743") == "v1:background-place:london-gb-2643743"
     assert keys.CONFIG_PREFIX == "v1:config:"
@@ -228,6 +229,12 @@ def test_the_new_york_keys_are_what_they_were() -> None:
     assert keys.location("10036") == "v1:location:10036"
     assert keys.nws("10036") == "v1:notices:nws:10036"
     assert (keys.MTA_ALERTS, keys.MTA_ALERTS_TTL_S, keys.NWS_TTL_S) == ("v1:notices:mta-alerts", 600, 1_800)
+
+
+def test_the_los_angeles_keys_are_what_they_were() -> None:
+    assert keys.subscription(keys.LAMETRO) == "v1:sub:lametro"
+    assert keys.departures("LAMETRO:rail:80122S") == "v1:departures:LAMETRO:rail:80122S"
+    assert keys.departures("LAMETRO:bus:3") == "v1:departures:LAMETRO:bus:3"
 
 
 def test_store_json_is_store_yaml() -> None:

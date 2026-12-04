@@ -38,18 +38,22 @@ class AppleMusic(BaseModel):
 class DepartureStop(BaseModel):
     """The ``DepartureStop`` object."""
 
-    source: Literal["tfl", "entur", "mta"] = Field(
+    source: Literal["tfl", "entur", "mta", "lametro"] = Field(
         description=(
             "Who to ask for the stop's departures. tfl is Transport for London; entur is Norway's national journey "
             "planner (Ruter and every other Norwegian operator); mta is MTA New York City Transit's subway (its GTFS-"
-            "realtime feeds, subway only)."
+            "realtime feeds, subway only); lametro is LA Metro, the Los Angeles County Metropolitan Transportation "
+            "Authority (its rail and bus GTFS-realtime feeds)."
         ),
     )
     id: str = Field(
         description=(
             "The stop's id at its source. A NaPTAN id for tfl (490000077E, 940GZZLUOVL); an NSR StopPlace or Quay for "
             'entur (NSR:StopPlace:58381, NSR:Quay:7333); for mta, "MTA:" and the station\'s GTFS parent stop id '
-            "(MTA:127, Times Sq-42 St), the station both ways, never one direction's platform (127N)."
+            "(MTA:127, Times Sq-42 St), the station both ways, never one direction's platform (127N); for lametro, the"
+            ' feed and its GTFS stop id, as rail and bus stop ids overlap: "LAMETRO:rail:" and a Metro Rail station\'s '
+            "parent station (LAMETRO:rail:80122S, 7th Street / Metro Center Station), the station both ways from all "
+            'its platforms, or "LAMETRO:bus:" and a bus stop\'s stop_id (LAMETRO:bus:3), one side of the street.'
         ),
     )
 
@@ -414,13 +418,15 @@ class Departure(BaseModel):
     line: str = Field(
         description=(
             'The line\'s public code or name ("171", "Northern", "17"); for the MTA, its GTFS route id ("1", "A", "GS",'
-            ' "6X" for the 6\'s express).'
+            ' "6X" for the 6\'s express); for LA Metro, a rail line\'s letter ("A", "B", "C", "D", "E", "K", from '
+            'route_id 801, 802, 803, 805, 804 and 807) or a bus route\'s route_short_name ("2", "10/48").'
         ),
     )
     destination: str = Field(
         description=(
             "TfL buses' destination (trimmed at the comma), the Tube's `towards`, Entur's front text, the MTA trip's "
-            'last stop\'s name ("Van Cortlandt Park-242 St").'
+            "last stop's name (\"Van Cortlandt Park-242 St\"), the LA Metro trip's last stop's name (\"Downtown Long "
+            'Beach Station").'
         ),
     )
     expected_at: datetime = Field(
@@ -432,22 +438,24 @@ class Departure(BaseModel):
             "The platform or stop pole where the source says: Entur's quay code, TfL's platformName for a Tube train "
             '("Northbound - Platform 1"); null for a TfL bus. For the MTA, the direction\'s label at the station, as '
             'MTA\'s GTFS stations list has it ("Uptown & The Bronx", "Downtown & Brooklyn"), so a screen can split a '
-            "station's trains by direction."
+            "station's trains by direction. Null from LA Metro: a bus stop is one side of the street, and a rail "
+            "trip's direction is only a direction_id with an empty headsign, so its `destination` tells the way."
         ),
     )
     vehicle_id: str | None = Field(
         default=None,
         description=(
             "The source's id for the vehicle, the same from one fetch to the next, so a screen can follow it as "
-            "predictions reorder: TfL's vehicleId (a bus's registration, a train's set number), the MTA's GTFS-"
-            "realtime trip id; null where the source has none (Entur)."
+            "predictions reorder: TfL's vehicleId (a bus's registration, a train's set number), the MTA's and LA "
+            "Metro's GTFS-realtime trip id; null where the source has none (Entur)."
         ),
     )
     mode: str | None = Field(
         default=None,
         description=(
-            "Its mode where a stop serves several (Entur's metro or tram at Majorstuen); subway from the MTA; null "
-            "from TfL, whose stops serve one (the stop's `mode`)."
+            "Its mode where a stop serves several (Entur's metro or tram at Majorstuen); subway from the MTA; from LA "
+            "Metro, the stop's own, metro for a rail station's trains and bus for a bus stop's; null from TfL, whose "
+            "stops serve one (the stop's `mode`)."
         ),
     )
     scheduled: bool = Field(
@@ -456,7 +464,7 @@ class Departure(BaseModel):
             "Whether `expected_at` is only the timetable's time, with no live prediction behind it: an Entur call with"
             " `realtime` false, or a TfL train or bus from the line's timetable, which the TfL provider adds while TfL"
             " predicts nothing for that line at the stop (the first trains of the morning, before the line opens). "
-            "False from the MTA, as its GTFS-realtime feeds' times are its predictions."
+            "False from the MTA and LA Metro, as their GTFS-realtime feeds' times are their predictions."
         ),
     )
 
@@ -494,21 +502,23 @@ class StopDepartures(BaseModel):
     """The ``StopDepartures`` object.
 
     The value of v1:departures:<stop id>: a stop's next departures, whatever the country or mode, in the
-    providers' own shape (TfL's, Entur's and the MTA's answers mapped to one).
+    providers' own shape (TfL's, Entur's, the MTA's and LA Metro's answers mapped to one).
     """
 
     fetched_at: datetime
     stop_id: str = Field(description="The stop's id at its source (DepartureStop's id).")
     name: str = Field(
         description=(
-            'As the source names it ("Kennington Underground Station"; the MTA\'s GTFS stop name, "Times Sq-42 St"); a '
-            "reader shortens it as it likes."
+            'As the source names it ("Kennington Underground Station"; the MTA\'s GTFS stop name, "Times Sq-42 St"; LA '
+            'Metro\'s GTFS stop name, "7th Street / Metro Center Station"); a reader shortens it as it likes.'
         ),
     )
     mode: str = Field(
         description=(
             "The source's own name for the stop's main mode: TfL's bus or tube; Entur's bus, tram, metro, rail, "
-            "water... (unknown for a stop that lists none); subway for the MTA's."
+            "water... (unknown for a stop that lists none); subway for the MTA's; for LA Metro's, metro for a rail "
+            "station (the A, C, E and K lines are light rail and B and D subway, but one icon is clearer on a screen) "
+            "and bus for a bus stop."
         ),
     )
     stop_letter: str | None = Field(
@@ -525,7 +535,7 @@ class StopDepartures(BaseModel):
 class StopArrivals(BaseModel):
     """One of a device's stops, and its departures as v1:departures:<stop id> has them."""
 
-    source: Literal["tfl", "entur", "mta"]
+    source: Literal["tfl", "entur", "mta", "lametro"]
     id: str
     departures: StopDepartures | None = Field(
         description="The stop's departures, or null with none stored (its provider is down, or the stop is new).",
@@ -1625,17 +1635,19 @@ class StopSearchResult(SearchResult):
     """A station or stop that searchStops found (SearchResult)."""
 
     value: DepartureStop
-    source: Literal["tfl", "entur", "mta"] = Field(description="Where it's from, as `value.source`.")
+    source: Literal["tfl", "entur", "mta", "lametro"] = Field(description="Where it's from, as `value.source`.")
     area: str = Field(
         description=(
             "The town or district it's in, to tell stops of the same name apart (a New York station's borough, "
-            '"Manhattan"); may be empty.'
+            '"Manhattan"; for LA Metro, the stop\'s city where the server has one, "Pasadena", else "Los Angeles"); may'
+            " be empty."
         ),
     )
     mode: str = Field(
         description=(
             "What it's for, for its icon: tube, metro, subway (New York's), tram, rail, water or bus (a bus stop shows"
-            " its `letter`), or another mode, shown as a bus stop is."
+            " its `letter`), or another mode, shown as a bus stop is. An LA Metro rail station is metro (its A, C, E "
+            "and K lines are light rail and B and D subway, but one icon is clearer) and an LA Metro bus stop bus."
         ),
     )
     letter: str = Field(description="Its stop letter or platform code; may be empty.")
@@ -2274,11 +2286,11 @@ class TouchscreenConfig(ConfigBase):
     timezone: str | None = Field(
         default=None,
         description=(
-            "The touchscreen's IANA time zone (Europe/London, Europe/Oslo, America/New_York), for its clock and what "
-            "counts as today, which it sets its system's to (timedatectl set-timezone). The server's, as an e-paper "
-            "screen's is: not a section of its own, and answered as the server has it whatever a whole save "
-            "(putConfig) sends. Null or left out leaves the touchscreen's time zone as it is, so a config from before "
-            "it was added reads the same."
+            "The touchscreen's IANA time zone, from its ZIP code or postcode (Europe/London, America/Los_Angeles), for"
+            " its clock and what counts as today, which it sets its system's to (timedatectl set-timezone). The "
+            "server's, as an e-paper screen's is: not a section of its own, and answered as the server has it whatever"
+            " a whole save (putConfig) sends. Null or left out leaves the touchscreen's time zone as it is, so a "
+            "config from before it was added reads the same."
         ),
     )
     style: TouchscreenStyle = Field(description="How a touchscreen looks.")

@@ -1,0 +1,55 @@
+{
+  "about": "A Los Angeles Metro Rail station's departures as countdown's LA Metro provider stores them under v1:departures:<stop id>: 7th Street / Metro Center Station on the A and E lines (LAMETRO:rail:80122S, the feed and its GTFS parent station), from Metro's rail GTFS-realtime feed, both directions from all of its platforms in one list, soonest first. Each departure's line is the line's letter (route_id 801 is A, 804 is E), its destination the trip's last stop's name, which tells the way, as Metro's rail trips have only a direction_id and an empty headsign, so its platform is null; its vehicle id the trip's id, its mode metro (the stop's) and scheduled false. Made up, in the shape of Metro's feeds.",
+  "ttl_s": 120,
+  "stops": [
+    {
+      "key": "v1:departures:LAMETRO:rail:80122S",
+      "value": {
+        "fetched_at": "2026-12-01T17:00:00Z",
+        "stop_id": "LAMETRO:rail:80122S",
+        "name": "7th Street / Metro Center Station",
+        "mode": "metro",
+        "stop_letter": null,
+        "modes": [],
+        "departures": [
+          {
+            "line": "A",
+            "destination": "Downtown Long Beach Station",
+            "expected_at": "2026-12-01T17:01:20Z",
+            "platform": null,
+            "vehicle_id": "68034101",
+            "mode": "metro",
+            "scheduled": false
+          },
+          {
+            "line": "E",
+            "destination": "Downtown Santa Monica Station",
+            "expected_at": "2026-12-01T17:02:40Z",
+            "platform": null,
+            "vehicle_id": "68311204",
+            "mode": "metro",
+            "scheduled": false
+          },
+          {
+            "line": "A",
+            "destination": "APU / Citrus College Station",
+            "expected_at": "2026-12-01T17:04:05Z",
+            "platform": null,
+            "vehicle_id": "68033822",
+            "mode": "metro",
+            "scheduled": false
+          },
+          {
+            "line": "E",
+            "destination": "Atlantic Station",
+            "expected_at": "2026-12-01T17:05:30Z",
+            "platform": null,
+            "vehicle_id": "68310917",
+            "mode": "metro",
+            "scheduled": false
+          }
+        ]
+      }
+    }
+  ]
+}

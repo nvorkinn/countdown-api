@@ -32,7 +32,7 @@ device, and reading and saving a device's config. A device is an e-paper screen 
 | `v1:parcels-status:<device id>` | string | `ParcelsLinkStatus` | 86,400 s | the parcel provider | the broker |
 | `v1:podcasts:<device id>` | string, JSON | `StoredPodcasts` | 21,600 s | the broker's NRK provider | the broker's `getPodcasts` and getFeed |
 | `v1:pace:<source>:<id>` | string | `Pace` (seconds) | 60 s | any bursty provider | the broker |
-| `v1:departures:<stop id>` | string, JSON | `StopDepartures` | 120 s | countdown's TfL, Entur and MTA providers | the arrivals panels, the broker's `getArrivals` |
+| `v1:departures:<stop id>` | string, JSON | `StopDepartures` | 120 s | countdown's TfL, Entur, MTA and LA Metro providers | the arrivals panels, the broker's `getArrivals` |
 | `v1:weather:<weather key>` | string, JSON | `StoredForecast` | 1,800 s | countdown's weather provider | the weather panel, the broker's `getWeather` |
 | `v1:background:<weather key>` | string, JSON | `StoredBackground` | 172,800 s | countdown's background provider | the broker's `getWeather` |
 | `v1:background-image:<sha256>` | string, bytes | `BackgroundImage` | 172,800 s | countdown's background provider | the broker's `getBackgroundImage` |
@@ -73,12 +73,12 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `GET /api/devices/config` | | `ConfigResponse`, its version as `ETag` | the device's config: for an e-paper screen, the pairing value (`pairing_code` set) until it's paired |
 | `PUT /api/devices/config` | `ConfigResponse` | `ConfigResponse` | save it whole, from a device's own settings panel; its read-only fields sent as they came; `If-Match` optional |
 | `PUT /api/devices/config/{section}` | a section (`ConfigSection` names it), `If-Match` | `ConfigResponse`, its new `ETag` | save one section whole; 409 when `If-Match` is stale, so the caller reloads instead of overwriting |
-| `GET /api/stops/search` | `q` | `StopSearchResult[]` | London's and Norway's stops and New York's subway stations, for a stop picker |
+| `GET /api/stops/search` | `q` | `StopSearchResult[]` | London's and Norway's stops, New York's subway stations and LA Metro's rail stations and bus stops, for a stop picker |
 | `GET /api/places/search` | `q` | `PlaceSearchResult[]` | towns and cities (Open-Meteo), for the weather picker |
 | `GET /api/places/here` | `latitude`, `longitude` (optional) | `PlaceSearchResult[]` (at most one) | the town or city at the position sent, or with none where the caller's IP places it, for the weather picker's current location |
 | `GET /api/postcodes/lookup` | `postcode` | `Postcode`, in its canonical form; 400, 404, 502 | where a UK or Norwegian postcode or a US ZIP code the owner typed is |
 | `POST /api/postcodes/near` | `NearPostcodesRequest` (a position, and how sure it is) | `NearbyPostcode[]` (at most 10); 400, 502 | the UK postcodes nearest a position, nearest first (or the US ZIP codes around it, the one it lies in first), for a setup's location step on the owner's phone, which finds the position itself; a device's secret or, on the settings site, a login |
-| `GET /api/stops/near` | `latitude`, `longitude` | `NearbyStopResult[]` (at most 20) | TfL's stations and bus stops nearest a position, nearest first, each a `StopSearchResult` with its `distance` in metres, or in New York City the MTA's subway stations; none elsewhere |
+| `GET /api/stops/near` | `latitude`, `longitude` | `NearbyStopResult[]` (at most 20) | TfL's stations and bus stops nearest a position, nearest first, each a `StopSearchResult` with its `distance` in metres, or in New York City the MTA's subway stations, or in Los Angeles County LA Metro's rail stations and bus stops; none elsewhere |
 | `GET /api/devices/spotify/token` | | `SpotifyAccessToken` | a touchscreen's short-lived access token for its owner's Spotify; the refresh token stays on the server |
 | `POST /api/devices/soloist/codes` | `SoloistKeyCodeRequest` | `SoloistKeyCode` (201) | a code one of a touchscreen's people saves their own Spotify Soloist API key with, shown as a link to `/soloist`; ten minutes, one use |
 | `GET /api/devices/soloist/keys` | | `SoloistKeys` | which of the touchscreen's people have a key saved; never a key |
