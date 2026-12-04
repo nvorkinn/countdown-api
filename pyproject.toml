@@ -16,9 +16,9 @@ build-backend = "uv_build"
 # src/countdown_api/fixtures/ is not generated: those are the contract's canonical examples.
 
 # openapi-codegen comes from its release tag. The lock records the commit the tag named, so installs stay on it even if
-# the tag moves. Not the release's wheel: Dependabot's uv updates can't download GitHub release files (they fail with
-# private_source_authentication_failure), which stopped every update of uv.lock here and in countdown. To move to a
-# newer release, change the tag here and run `uv lock --upgrade-package openapi-codegen`.
+# the tag moves. Not the release's wheel: Dependabot's uv updates couldn't download GitHub release files (they failed
+# with private_source_authentication_failure), which stopped every update of uv.lock here and in countdown. Renovate
+# bumps the tag and the lock together; by hand, change the tag here and run `uv lock --upgrade-package openapi-codegen`.
 [tool.uv.sources]
 openapi-codegen = { git = "https://github.com/nvorkinn/openapi-codegen", tag = "v2.2.0" }
 
