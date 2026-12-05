@@ -249,15 +249,14 @@ def test_an_epaper_screens_poll_carries_its_report() -> None:
 
 def test_a_kiosks_health_report_is_what_it_says() -> None:
     report = check("KioskHealthReport", fixtures.load("kiosk_health.json")["report"])
-    # Behind the latest, with one installed for the next restart.
-    assert report.versions.latest != report.versions.running
-    assert report.nightly.result == "installed"
-    assert [event.level for event in report.events] == ["warn", "error"]
-    assert report.events[0].at < report.events[1].at
-    # A kiosk that has had no nightly run yet, nothing newer known and nothing to tell.
-    quiet = {**fixtures.load("kiosk_health.json")["report"], "nightly": None, "events": []}
-    quiet["versions"] = {"running": "2026.12.1", "installed": None, "latest": None, "failed": []}
-    assert check("KioskHealthReport", quiet).nightly is None
+    # Rolled back from the version that failed to the one it runs.
+    failure = report.update_failure
+    assert failure.result == "rolled_back"
+    assert failure.version != report.version
+    assert [line.level for line in failure.logs] == ["info", "error", "warn"]
+    assert [line.at for line in failure.logs] == sorted(line.at for line in failure.logs)
+    # A kiosk with no failure to tell is just a ping.
+    assert check("KioskHealthReport", {"version": "2026.12.1", "update_failure": None}).update_failure is None
 
 
 TOUCHSCREEN = fixtures.load("touchscreen.json")
