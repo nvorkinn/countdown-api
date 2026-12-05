@@ -1559,6 +1559,126 @@ pairs. The renderer reads it with its own model of Glowmarkt's answer.
 """
 
 
+KioskConnectionState = Literal["connected", "disconnected", "off"]
+"""Whether the kiosk is connected to a service: connected, set up but not connected (disconnected), or
+not set up or switched off (off).
+"""
+
+
+class KioskConnections(BaseModel):
+    """Whether the kiosk is connected to the services it talks to."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    home_assistant: KioskConnectionState = Field(
+        description=(
+            "Whether the kiosk is connected to a service: connected, set up but not connected (disconnected), or not "
+            "set up or switched off (off)."
+        ),
+    )
+    spotify: KioskConnectionState = Field(
+        description=(
+            "Whether the kiosk is connected to a service: connected, set up but not connected (disconnected), or not "
+            "set up or switched off (off)."
+        ),
+    )
+
+
+class KioskEvent(BaseModel):
+    """A warning or error the kiosk logged, in a KioskHealthReport.
+
+    The broker sets its service, host and device_id itself, and dates it at its `at`.
+    """
+
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True, extra="forbid")
+
+    at: datetime = Field(description="When it was logged.")
+    level: Literal["warn", "error", "fatal"] = Field(description="How serious it is, as VictoriaLogs names its levels.")
+    msg: Annotated[str, Field(min_length=1)] = Field(alias="_msg", description="The line itself.")
+    unit: str | None = Field(
+        default=None,
+        description="The systemd unit that logged it (kiosk-server.service), or none for the app's own.",
+    )
+
+
+class KioskNightly(BaseModel):
+    """A nightly update run, and what came of it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    at: datetime = Field(description="When it finished.")
+    result: Literal["up_to_date", "installed", "offered", "failed", "rolled_back"] = Field(
+        description=(
+            "What came of it: nothing newer (up_to_date), a new version installed for the next restart (installed), "
+            "one offered to the owner to install (offered), an install that failed (failed), or a new version that "
+            "wasn't healthy, so the old one is back (rolled_back)."
+        ),
+    )
+
+
+class KioskRestarts(BaseModel):
+    """How often the kiosk's services restarted."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kiosk_server: Annotated[int, Field(ge=0)] = Field(
+        description="How often systemd has restarted kiosk-server (its NRestarts) since the Pi started.",
+    )
+    watchdog: Annotated[int, Field(ge=0)] = Field(
+        description="How often the watchdog has restarted Chromium since the Pi started.",
+    )
+
+
+class KioskVersions(BaseModel):
+    """The kiosk's versions, as its kiosk-server's GET /update/status has them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    running: Annotated[str, Field(min_length=1)] = Field(description="The version running now.")
+    installed: str | None = Field(
+        description="The version installed in the other slot, waiting for a restart; null when there is none.",
+    )
+    latest: str | None = Field(
+        description="The latest version released, as last checked; null when it hasn't checked yet.",
+    )
+    failed: list[str] = Field(
+        description="The versions that failed to install or were rolled back, which the kiosk won't try again.",
+    )
+
+
+class KioskHealthReport(BaseModel):
+    """The ``KioskHealthReport`` object.
+
+    What POST /api/devices/health takes: a touchscreen kiosk's state now, and the warnings and errors it
+    logged since its last report. The broker sets the device's id itself, from the secret, and forwards
+    it: the numbers to VictoriaMetrics (the `kiosk` measurement), a heartbeat line and each event to
+    VictoriaLogs (service `countdown-kiosk`).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    versions: KioskVersions = Field(
+        description="The kiosk's versions, as its kiosk-server's GET /update/status has them.",
+    )
+    nightly: KioskNightly | None = Field(
+        description="The last nightly update run, or null when there hasn't been one since the kiosk was set up.",
+    )
+    restarts: KioskRestarts = Field(description="How often the kiosk's services restarted.")
+    connections: KioskConnections = Field(description="Whether the kiosk is connected to the services it talks to.")
+    uptime_s: Annotated[int, Field(ge=0)] = Field(description="How long the Pi has been up, in seconds.")
+    memory_available_bytes: Annotated[int, Field(ge=0)] = Field(
+        description="The memory available to start new programs without swapping (MemAvailable), in bytes.",
+    )
+    memory_total_bytes: Annotated[int, Field(ge=0)] = Field(description="The Pi's memory, in bytes (MemTotal).")
+    data_free_bytes: Annotated[int, Field(ge=0)] = Field(description="The space free on /data, in bytes.")
+    events: Annotated[list[KioskEvent], Field(max_length=200)] = Field(
+        description=(
+            "The warnings and errors logged since the last report the broker took, oldest first; the kiosk keeps at "
+            "most this many, dropping the oldest."
+        ),
+    )
+
+
 MinuteOfDay = Annotated[int, Field(ge=0, le=1439)]
 """A time of day, as minutes after midnight (0 to 1439)."""
 

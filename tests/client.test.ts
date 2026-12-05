@@ -1,6 +1,7 @@
 // client.ts against a fake fetch: what each kind of route sends, and what it answers. Run by `node --test tests/`
 // (Node strips the types). The types themselves are tsc's (tsconfig.json).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   type Client,
@@ -24,6 +25,7 @@ import {
   putConfig,
   registerDevice,
   registerTouchscreenUrl,
+  reportHealth,
   reportSetup,
   saveSoloistKeyPageUrl,
   sendClip,
@@ -267,4 +269,16 @@ test("a clip is marked heard and deleted by its id", async () => {
   assert.equal((await deleteClip(deleted.client, { id: "c1f0a9e2b7d34c5e8f6a1b2c3d4e5f60" })).response.status, 204);
   assert.equal(deleted.sent[0]?.method, "DELETE");
   assert.equal(deleted.sent[0]?.url, "https://api.example.com/api/devices/clips/c1f0a9e2b7d34c5e8f6a1b2c3d4e5f60");
+});
+
+test("a kiosk's health report is sent with its secret and answers nothing", async () => {
+  const { report } = JSON.parse(
+    readFileSync(new URL("../src/countdown_api/fixtures/kiosk_health.json", import.meta.url), "utf-8"),
+  );
+  const taken = fakeServer(204, "");
+  assert.equal((await reportHealth(taken.client, report)).response.status, 204);
+  assert.equal(taken.sent[0]?.method, "POST");
+  assert.equal(taken.sent[0]?.url, "https://api.example.com/api/devices/health");
+  assert.equal(taken.sent[0]?.headers.get("Authorization"), "Bearer s3cret-s3cret-s3cret");
+  assert.deepEqual(taken.sent[0]?.body, report);
 });

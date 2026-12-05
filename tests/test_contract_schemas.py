@@ -108,6 +108,7 @@ def test_the_routes_are_what_they_were() -> None:
         ("/api/devices/config", "put"),
         ("/api/devices/config/{section}", "put"),
         ("/api/devices/feed", "get"),
+        ("/api/devices/health", "post"),
         ("/api/devices/notices", "get"),
         ("/api/devices/podcasts", "get"),
         ("/api/devices/podcasts/{podcast_id}/episodes/{episode_id}", "get"),

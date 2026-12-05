@@ -70,6 +70,7 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | --- | --- | --- | --- |
 | `POST /api/devices/register` | `DeviceRegistration` | `DeviceRegistered` (201 new, 200 again) | a device's identity, from a secret it keeps, and its size; an e-paper screen's also says its frame format |
 | `POST /api/frame` | `FrameReport`, `If-None-Match` | the frame's bytes with its `ETag` (200), or 304, 404, 409; `Retry-After` | an e-paper screen's poll for its frame, in a loop, sleeping `Retry-After` between; its body is what it measured and logged since the last |
+| `POST /api/devices/health` | `KioskHealthReport` | 204; 409 for an e-paper screen | a touchscreen kiosk's heartbeat, every 15 minutes or so and after each nightly update: its versions, its last nightly update, its restarts, connections, uptime, memory and free disk, and the warnings and errors it logged since the last; the server forwards it to VictoriaMetrics and VictoriaLogs |
 | `GET /api/devices/config` | | `ConfigResponse`, its version as `ETag` | the device's config: for an e-paper screen, the pairing value (`pairing_code` set) until it's paired |
 | `PUT /api/devices/config` | `ConfigResponse` | `ConfigResponse` | save it whole, from a device's own settings panel; its read-only fields sent as they came; `If-Match` optional |
 | `PUT /api/devices/config/{section}` | a section (`ConfigSection` names it), `If-Match` | `ConfigResponse`, its new `ETag` | save one section whole; 409 when `If-Match` is stale, so the caller reloads instead of overwriting |
@@ -114,7 +115,7 @@ ones for the device their `device_id` query names. Both searches answer the same
 `name`, `subtitle`, `indent`) with a `value` that is what picking it saves, in the config's own shape.
 The routes are an OpenAPI 3.1 paths object in `store.yaml` (its `paths`), so `store.d.ts` types each route as well as
 its schemas (`paths["/api/devices/config"]["get"]`, `operations["getConfig"]`), and the reference lists them.
-`touchscreen.json`, `config_store.json`, `device_panels.json`, `frame_poll.json` and `clips.json` are their examples.
+`touchscreen.json`, `config_store.json`, `device_panels.json`, `frame_poll.json`, `kiosk_health.json` and `clips.json` are their examples.
 The clips routes answer 503 while the server has no Matrix application service set up, which is where it keeps
 the clips.
 
