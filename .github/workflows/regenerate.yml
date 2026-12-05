@@ -35,16 +35,16 @@ jobs:
           # Pushes made with the default GITHUB_TOKEN don't trigger other workflows, so CI wouldn't run on the
           # generated commit. Set the REGENERATE_TOKEN secret (a PAT or app token with contents: write) to have it run.
           token: ${{ secrets.REGENERATE_TOKEN || secrets.GITHUB_TOKEN }}
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       # openapi-generator, which writes the C++ headers, is a Java program.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - name: Install openapi-codegen, ruff, openapi-typescript and openapi-generator
         run: |
           uv sync --frozen --no-install-project

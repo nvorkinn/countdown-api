@@ -15,16 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
       # openapi-generator, which writes the C++ headers (cpp/countdown_api), is a Java program.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       # openapi-codegen comes from a release of its repository, whose hash uv.lock records; the dev group also has
       # ruff (which generate.py formats with), pytest and jsonschema.
       - name: Install the dev tools and the package
