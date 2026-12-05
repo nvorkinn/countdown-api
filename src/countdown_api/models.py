@@ -1180,6 +1180,16 @@ class DeviceNotices(BaseModel):
             "device whose stations have no alerts in force has none. Null from a server that predates it, too."
         ),
     )
+    mta_network: StoredMtaAlerts | None = Field(
+        default=None,
+        description=(
+            "The MTA's subway service alerts in force about any of its lines, for the subway status panel of a device "
+            "with an MTA stop: what the MTA alerts provider stored for the whole subway (v1:notices:mta-alerts), "
+            "narrowed by the server to those that name at least one route and are in force (as mta_alerts has it), "
+            "wherever their stops are, in the feed's order. The device shows each line's worst alert type in force. "
+            "Null for any other device, or with none stored. Null from a server that predates it, too."
+        ),
+    )
 
 
 class DeviceFeedEventValueOption3(BaseModel):

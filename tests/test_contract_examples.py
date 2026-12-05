@@ -7,6 +7,7 @@ contract's, so a change to one that the schemas don't allow fails here, before e
 import hashlib
 import json
 from datetime import datetime, timedelta
+from typing import Any
 
 import pytest
 from contract_helpers import ROOT, check, check_model, check_schema, check_schema_property, contract
@@ -1107,10 +1108,30 @@ def test_get_notices_for_a_us_zip_code_has_nws_alerts_and_the_mta_alerts_about_i
     assert 0 < len(about) < len(stored["alerts"])
 
 
+def test_get_notices_mta_network_is_the_alerts_in_force_naming_a_line() -> None:
+    notices = check("DeviceNotices", NEW_YORK["notices"])
+    stored = fixtures.load("mta_alerts.json")["value"]
+    fetched_at = datetime.fromisoformat(stored["fetched_at"])
+
+    def in_force(alert: dict[str, Any]) -> bool:
+        periods = alert["active_periods"]
+        return not periods or any(
+            (period["start"] is None or datetime.fromisoformat(period["start"]) <= fetched_at)
+            and (period["end"] is None or fetched_at <= datetime.fromisoformat(period["end"]))
+            for period in periods
+        )
+
+    lines = [alert for alert in stored["alerts"] if alert["route_ids"] and in_force(alert)]
+    assert NEW_YORK["notices"]["mta_network"] == {**stored, "alerts": lines}
+    assert notices.mta_network is not None
+    assert 0 < len(lines) < len(stored["alerts"])
+
+
 def test_notices_from_a_server_before_nws_and_mta_alerts_still_validate() -> None:
-    older = {key: value for key, value in NEW_YORK["notices"].items() if key not in {"nws", "mta_alerts"}}
+    newer = {"nws", "mta_alerts", "mta_network"}
+    older = {key: value for key, value in NEW_YORK["notices"].items() if key not in newer}
     notices = check("DeviceNotices", older)
-    assert (notices.nws, notices.mta_alerts) == (None, None)
+    assert (notices.nws, notices.mta_alerts, notices.mta_network) == (None, None, None)
 
 
 def test_a_touchscreen_config_from_before_its_time_zone_leaves_the_devices_own() -> None:
