@@ -1,40 +1,31 @@
 {
-  "about": "A touchscreen kiosk's health report, POST /api/devices/health (`report`, the body): its versions (one installed and waiting for a restart, one newer released), the nightly update that installed it, its restarts, its connections, its uptime, memory and free disk on /data, and the warnings and errors it logged since its last report, oldest first. The kiosk's tests check what it sends against this, and the broker's tests what it takes and forwards. The store contract's canonical example (countdown-api's countdown_api/fixtures), which every consumer's tests read: change it there.",
+  "about": "A touchscreen kiosk's health report, POST /api/devices/health (`report`, the body): the version it runs, and the nightly update that rolled back and it hasn't reported yet, with the update's journal lines, oldest first. The kiosk's tests check what it sends against this, and the broker's tests what it takes and forwards. The store contract's canonical example (countdown-api's countdown_api/fixtures), which every consumer's tests read: change it there.",
   "report": {
-    "versions": {
-      "running": "2026.12.1",
-      "installed": "2026.12.2",
-      "latest": "2026.12.3",
-      "failed": ["2026.11.4"]
-    },
-    "nightly": {
+    "version": "2026.12.1",
+    "update_failure": {
       "at": "2026-12-05T03:12:44Z",
-      "result": "installed"
-    },
-    "restarts": {
-      "kiosk_server": 1,
-      "watchdog": 0
-    },
-    "connections": {
-      "home_assistant": "connected",
-      "spotify": "disconnected"
-    },
-    "uptime_s": 86400,
-    "memory_available_bytes": 1288490188,
-    "memory_total_bytes": 4089446400,
-    "data_free_bytes": 21474836480,
-    "events": [
-      {
-        "at": "2026-12-05T03:10:02Z",
-        "level": "warn",
-        "_msg": "Spotify token refresh failed: HTTP 503; retrying in 60 seconds",
-        "unit": "kiosk-server.service"
-      },
-      {
-        "at": "2026-12-05T03:12:40Z",
-        "level": "error",
-        "_msg": "Home Assistant ping failed: connection refused"
-      }
-    ]
+      "version": "2026.12.2",
+      "result": "rolled_back",
+      "logs": [
+        {
+          "at": "2026-12-05T03:02:10Z",
+          "level": "info",
+          "_msg": "Installing 2026.12.2 into the other slot",
+          "unit": "kiosk-update-nightly.service"
+        },
+        {
+          "at": "2026-12-05T03:11:58Z",
+          "level": "error",
+          "_msg": "kiosk-health: 2026.12.2 didn't answer /health in 120 seconds",
+          "unit": "kiosk-health.service"
+        },
+        {
+          "at": "2026-12-05T03:12:40Z",
+          "level": "warn",
+          "_msg": "Rolled back to 2026.12.1",
+          "unit": "kiosk-health.service"
+        }
+      ]
+    }
   }
 }
