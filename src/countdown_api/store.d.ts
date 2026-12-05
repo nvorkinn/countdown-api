@@ -46,6 +46,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A touchscreen's health report.
+     * @description What a touchscreen (a kiosk) sends on a timer, every 15 minutes or so, and right after each nightly update run (KioskHealthReport): its versions and its last nightly update, how often its services restarted, its connections, its uptime, memory and free disk, and the warnings and errors it logged since its last report. The broker stamps the device's id on it and forwards it, the numbers to VictoriaMetrics and the heartbeat and events to VictoriaLogs, which the alerts read; one it can't forward still answers 204. An e-paper screen reports with its poll instead (pollFrame), so is a 409.
+     */
+    post: operations["reportHealth"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/devices/config": {
     parameters: {
       query?: never;
@@ -1131,6 +1151,96 @@ export interface components {
        * @description How long the screen had been up when it logged the line, in milliseconds.
        */
       uptime_ms?: number;
+    };
+    /** @description What POST /api/devices/health takes: a touchscreen kiosk's state now, and the warnings and errors it logged since its last report. The broker sets the device's id itself, from the secret, and forwards it: the numbers to VictoriaMetrics (the `kiosk` measurement), a heartbeat line and each event to VictoriaLogs (service `countdown-kiosk`). */
+    KioskHealthReport: {
+      versions: components["schemas"]["KioskVersions"];
+      /** @description The last nightly update run, or null when there hasn't been one since the kiosk was set up. */
+      nightly: components["schemas"]["KioskNightly"] | null;
+      restarts: components["schemas"]["KioskRestarts"];
+      connections: components["schemas"]["KioskConnections"];
+      /**
+       * Format: int64
+       * @description How long the Pi has been up, in seconds.
+       */
+      uptime_s: number;
+      /**
+       * Format: int64
+       * @description The memory available to start new programs without swapping (MemAvailable), in bytes.
+       */
+      memory_available_bytes: number;
+      /**
+       * Format: int64
+       * @description The Pi's memory, in bytes (MemTotal).
+       */
+      memory_total_bytes: number;
+      /**
+       * Format: int64
+       * @description The space free on /data, in bytes.
+       */
+      data_free_bytes: number;
+      /** @description The warnings and errors logged since the last report the broker took, oldest first; the kiosk keeps at most this many, dropping the oldest. */
+      events: components["schemas"]["KioskEvent"][];
+    };
+    /** @description The kiosk's versions, as its kiosk-server's GET /update/status has them. */
+    KioskVersions: {
+      /** @description The version running now. */
+      running: string;
+      /** @description The version installed in the other slot, waiting for a restart; null when there is none. */
+      installed: string | null;
+      /** @description The latest version released, as last checked; null when it hasn't checked yet. */
+      latest: string | null;
+      /** @description The versions that failed to install or were rolled back, which the kiosk won't try again. */
+      failed: string[];
+    };
+    /** @description A nightly update run, and what came of it. */
+    KioskNightly: {
+      /**
+       * Format: date-time
+       * @description When it finished.
+       */
+      at: string;
+      /**
+       * @description What came of it: nothing newer (up_to_date), a new version installed for the next restart (installed), one offered to the owner to install (offered), an install that failed (failed), or a new version that wasn't healthy, so the old one is back (rolled_back).
+       * @enum {string}
+       */
+      result: "up_to_date" | "installed" | "offered" | "failed" | "rolled_back";
+    };
+    /** @description How often the kiosk's services restarted. */
+    KioskRestarts: {
+      /** @description How often systemd has restarted kiosk-server (its NRestarts) since the Pi started. */
+      kiosk_server: number;
+      /** @description How often the watchdog has restarted Chromium since the Pi started. */
+      watchdog: number;
+    };
+    /**
+     * @description Whether the kiosk is connected to a service: connected, set up but not connected (disconnected), or not set up or switched off (off).
+     * @enum {string}
+     */
+    KioskConnectionState: "connected" | "disconnected" | "off";
+    /** @description Whether the kiosk is connected to the services it talks to. */
+    KioskConnections: {
+      /** @description Its Home Assistant, for the lights. */
+      home_assistant: components["schemas"]["KioskConnectionState"];
+      /** @description Spotify, for the music. */
+      spotify: components["schemas"]["KioskConnectionState"];
+    };
+    /** @description A warning or error the kiosk logged, in a KioskHealthReport. The broker sets its service, host and device_id itself, and dates it at its `at`. */
+    KioskEvent: {
+      /**
+       * Format: date-time
+       * @description When it was logged.
+       */
+      at: string;
+      /**
+       * @description How serious it is, as VictoriaLogs names its levels.
+       * @enum {string}
+       */
+      level: "warn" | "error" | "fatal";
+      /** @description The line itself. */
+      _msg: string;
+      /** @description The systemd unit that logged it (kiosk-server.service), or none for the app's own. */
+      unit?: string;
     };
     /** @description A device's secret (DeviceRegistration's), hashed: the hex SHA-256 of its UTF-8 bytes, in lower case. It's what the broker stores, and doesn't authenticate anything, so it can go in a URL where the secret can't. */
     SecretHash: string;
@@ -2228,6 +2338,13 @@ export type DeviceRegistration = components["schemas"]["DeviceRegistration"];
 export type DeviceRegistered = components["schemas"]["DeviceRegistered"];
 export type FrameReport = components["schemas"]["FrameReport"];
 export type FrameLogEntry = components["schemas"]["FrameLogEntry"];
+export type KioskHealthReport = components["schemas"]["KioskHealthReport"];
+export type KioskVersions = components["schemas"]["KioskVersions"];
+export type KioskNightly = components["schemas"]["KioskNightly"];
+export type KioskRestarts = components["schemas"]["KioskRestarts"];
+export type KioskConnectionState = components["schemas"]["KioskConnectionState"];
+export type KioskConnections = components["schemas"]["KioskConnections"];
+export type KioskEvent = components["schemas"]["KioskEvent"];
 export type SecretHash = components["schemas"]["SecretHash"];
 export type ScreenSize = components["schemas"]["ScreenSize"];
 export type TouchscreenRegistration = components["schemas"]["TouchscreenRegistration"];
@@ -2427,6 +2544,49 @@ export interface operations {
         content?: never;
       };
       /** @description A touchscreen, which has no frames. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  reportHealth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KioskHealthReport"];
+      };
+    };
+    responses: {
+      /** @description The report, taken. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A report that isn't a KioskHealthReport. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description An e-paper screen, which reports through pollFrame. */
       409: {
         headers: {
           [name: string]: unknown;

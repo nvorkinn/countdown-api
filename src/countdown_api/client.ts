@@ -128,6 +128,19 @@ export function registerDevice(
 }
 
 /**
+ * A touchscreen's health report.
+ *
+ * `POST /api/devices/health`, with the device's secret.
+ */
+export function reportHealth(
+  client: Client,
+  body: operations["reportHealth"]["requestBody"]["content"]["application/json"],
+  options: RequestOptions = {},
+): Promise<Result<undefined>> {
+  return request(client, { ...options, method: "POST", path: "/api/devices/health", body, secret: true, json: false });
+}
+
+/**
  * The device's config.
  *
  * `GET /api/devices/config`, with the device's secret.
