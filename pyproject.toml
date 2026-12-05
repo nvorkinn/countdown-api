@@ -20,7 +20,7 @@ build-backend = "uv_build"
 # with private_source_authentication_failure), which stopped every update of uv.lock here and in countdown. Renovate
 # bumps the tag and the lock together; by hand, change the tag here and run `uv lock --upgrade-package openapi-codegen`.
 [tool.uv.sources]
-openapi-codegen = { git = "https://github.com/nvorkinn/openapi-codegen", tag = "v2.3.0" }
+openapi-codegen = { git = "https://github.com/nvorkinn/openapi-codegen", tag = "v2.4.0" }
 
 [dependency-groups]
 # pytest and jsonschema for the contract's own tests (tests/), which check every example against the schemas.
