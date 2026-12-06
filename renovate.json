@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "The base (daily schedule, semantic commits, one grouped `chore(deps): update dependencies` PR for every manager, majors included) comes from the shared preset in nvorkinn/.github; Renovate bumps its pinned tag. This file only adds the typescript major rule below.",
-  "extends": ["github>nvorkinn/.github#v1.8.0"],
+  "extends": ["github>nvorkinn/.github#v1.9.0"],
   "packageRules": [
     {
       "description": "openapi-typescript's peer dependency is typescript ^5, so a newer major breaks `npm ci`. Drop this once it allows one.",
