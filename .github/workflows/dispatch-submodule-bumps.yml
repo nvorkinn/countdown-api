@@ -6,8 +6,8 @@ name: Dispatch submodule bumps
 # branch and PR.
 #
 # Sending a repository_dispatch to another repository takes a token with Contents read and write on it: set the
-# COUNTDOWN_API_BUMP_TOKEN secret to a fine-grained PAT with that on countdown, countdown-server and the-max-mix (the
-# same PAT, with Pull requests read and write as well, serves as their COUNTDOWN_API_BUMP_TOKEN).
+# COUNTDOWN_API_BUMP_TOKEN secret to a fine-grained PAT with that on countdown, countdown-server, the-max-mix and
+# countdown-esp32 (the same PAT, with Pull requests read and write as well, serves as their COUNTDOWN_API_BUMP_TOKEN).
 on:
   push:
     branches: [main]
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        repository: [nvorkinn/countdown, nvorkinn/countdown-server, nvorkinn/the-max-mix]
+        repository: [nvorkinn/countdown, nvorkinn/countdown-server, nvorkinn/the-max-mix, nvorkinn/countdown-esp32]
     steps:
       - name: Send countdown-api-main to ${{ matrix.repository }}
         env:
