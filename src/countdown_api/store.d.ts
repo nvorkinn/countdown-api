@@ -678,6 +678,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/admin/devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Every touchscreen on the server, for an admin.
+     * @description Every touchscreen the server has registered, whoever owns it, paired or not (AdminDevices): a touchscreen that registered itself (registerDevice) but no one has paired is listed too, so an admin can set its update channel before it has an owner. Each with its name if it has one, when it was last seen if the server knows, and its update channel.
+     */
+    get: operations["listAdminDevices"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/admin/devices/{device_id}/update-channel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set which releases a touchscreen's updater installs.
+     * @description Moves a touchscreen to an update channel (UpdateChannel), paired or not; its config (getConfig) answers the new one from then on, which is where its updater reads it. Setting the channel it is on already is a 200 and changes nothing. Answers the touchscreen as listAdminDevices lists it.
+     */
+    put: operations["setTouchscreenUpdateChannel"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/register": {
     parameters: {
       query?: never;
@@ -1317,6 +1357,11 @@ export interface components {
        */
       lights: components["schemas"]["TouchscreenLights"] | null;
       /**
+       * @description Which releases the touchscreen's updater installs (UpdateChannel), which it reads from here with its secret. An admin's, set with setTouchscreenUpdateChannel: neither its owner nor a save (putConfig, putConfigSection) changes it, so a whole save sends it as it came. The server always sends it; every touchscreen starts on stable, and one the server has no channel for is on stable.
+       * @default stable
+       */
+      readonly update_channel: components["schemas"]["UpdateChannel"];
+      /**
        * @description Its Podcasts tab: whether it shows, and the shows pinned to it besides the owner's NRK favourites. The server always sends it; null or left out is on with nothing pinned, so a config from before it was added reads the same, and a whole save (putConfig) that leaves it out keeps it as it is. The tab shows only while it's on and the owner's account has NRK linked (getAccount's nrk.linked).
        * @default null
        */
@@ -1328,6 +1373,31 @@ export interface components {
        */
       type: "touchscreen";
     });
+    /**
+     * @description Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin moves one (setTouchscreenUpdateChannel).
+     * @enum {string}
+     */
+    UpdateChannel: "stable" | "beta";
+    /** @description What setTouchscreenUpdateChannel takes. */
+    UpdateChannelChange: {
+      update_channel: components["schemas"]["UpdateChannel"];
+    };
+    /** @description A touchscreen as an admin sees it (listAdminDevices, setTouchscreenUpdateChannel), paired or not. */
+    AdminTouchscreen: {
+      device_id: components["schemas"]["DeviceId"];
+      /** @description The name its owner gave it, or the one it registered with (DeviceRegistration's name); null when it has neither. */
+      name: string | null;
+      /** @description Whether it has an owner; false for one that registered itself and no one has paired. */
+      paired: boolean;
+      /** @description When it last called the server (its last health report, reportHealth, or any other call with its secret), in UTC; null when the server doesn't know. */
+      last_seen: string | null;
+      update_channel: components["schemas"]["UpdateChannel"];
+    };
+    /** @description What listAdminDevices answers: every touchscreen on the server, paired or not. */
+    AdminDevices: {
+      /** @description Sorted by device id; empty when there is none. */
+      touchscreens: components["schemas"]["AdminTouchscreen"][];
+    };
     /** @description How a touchscreen looks. */
     TouchscreenStyle: {
       /**
@@ -2300,6 +2370,10 @@ export type ConfigBase = components["schemas"]["ConfigBase"];
 export type EpaperConfig = components["schemas"]["EpaperConfig"];
 export type EpaperStyle = components["schemas"]["EpaperStyle"];
 export type TouchscreenConfig = components["schemas"]["TouchscreenConfig"];
+export type UpdateChannel = components["schemas"]["UpdateChannel"];
+export type UpdateChannelChange = components["schemas"]["UpdateChannelChange"];
+export type AdminTouchscreen = components["schemas"]["AdminTouchscreen"];
+export type AdminDevices = components["schemas"]["AdminDevices"];
 export type TouchscreenStyle = components["schemas"]["TouchscreenStyle"];
 export type TouchscreenDisplay = components["schemas"]["TouchscreenDisplay"];
 export type TouchscreenQuietHours = components["schemas"]["TouchscreenQuietHours"];
@@ -4154,6 +4228,101 @@ export interface operations {
       };
       /** @description No such image, or it has expired. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listAdminDevices: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The touchscreens. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminDevices"];
+        };
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Signed in, but not as an admin. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  setTouchscreenUpdateChannel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateChannelChange"];
+      };
+    };
+    responses: {
+      /** @description The touchscreen, on its new channel. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminTouchscreen"];
+        };
+      };
+      /** @description A body that isn't an UpdateChannelChange. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Signed in, but not as an admin. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description An e-paper screen, which has no updater. */
+      409: {
         headers: {
           [name: string]: unknown;
         };

@@ -1,0 +1,32 @@
+{
+  "about": "What an admin sees of the touchscreens and changes: what GET /api/admin/devices answers (`devices`: every touchscreen, paired or not; the second registered itself and no one has paired it, so it has no name yet and the server has not seen it since), and what PUT /api/admin/devices/{device_id}/update-channel takes and answers (`change`, to move the unpaired one to beta, and `changed`, the touchscreen as the listing then shows it). The broker's tests check its admin routes against these, and the touchscreen's updater reads the channel from its config's update_channel (touchscreen.json). The store contract's canonical example (countdown-api's countdown_api/fixtures), which every consumer's tests read: change it there.",
+  "devices": {
+    "touchscreens": [
+      {
+        "device_id": "0a1b2c3d4e5f",
+        "name": "Kitchen",
+        "paired": true,
+        "last_seen": "2026-12-08T09:45:12Z",
+        "update_channel": "stable"
+      },
+      {
+        "device_id": "7c8d9e0f1a2b",
+        "name": null,
+        "paired": false,
+        "last_seen": null,
+        "update_channel": "stable"
+      }
+    ]
+  },
+  "device_id": "7c8d9e0f1a2b",
+  "change": {
+    "update_channel": "beta"
+  },
+  "changed": {
+    "device_id": "7c8d9e0f1a2b",
+    "name": null,
+    "paired": false,
+    "last_seen": null,
+    "update_channel": "beta"
+  }
+}

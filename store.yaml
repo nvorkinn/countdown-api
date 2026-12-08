@@ -1991,6 +1991,67 @@ paths:
         '404':
           description: No such image, or it has expired.
       x-examples: [background.json]
+  # Admin only: on the settings site (APP_HOST), behind the login of a person the server counts as an admin, so they
+  # take no device secret. A person signed in who isn't an admin is a 403.
+  /api/admin/devices:
+    get:
+      operationId: listAdminDevices
+      summary: Every touchscreen on the server, for an admin.
+      description: >-
+        Every touchscreen the server has registered, whoever owns it, paired or not (AdminDevices): a touchscreen
+        that registered itself (registerDevice) but no one has paired is listed too, so an admin can set its update
+        channel before it has an owner. Each with its name if it has one, when it was last seen if the server knows,
+        and its update channel.
+      responses:
+        '200':
+          description: The touchscreens.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/AdminDevices'
+        '401':
+          description: No login.
+        '403':
+          description: Signed in, but not as an admin.
+      x-examples: [admin_devices.json]
+  /api/admin/devices/{device_id}/update-channel:
+    put:
+      operationId: setTouchscreenUpdateChannel
+      summary: Set which releases a touchscreen's updater installs.
+      description: >-
+        Moves a touchscreen to an update channel (UpdateChannel), paired or not; its config (getConfig) answers the
+        new one from then on, which is where its updater reads it. Setting the channel it is on already is a 200 and
+        changes nothing. Answers the touchscreen as listAdminDevices lists it.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/$defs/UpdateChannelChange'
+      responses:
+        '200':
+          description: The touchscreen, on its new channel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/AdminTouchscreen'
+        '400':
+          description: A body that isn't an UpdateChannelChange.
+        '401':
+          description: No login.
+        '403':
+          description: Signed in, but not as an admin.
+        '404':
+          description: No such device.
+        '409':
+          description: An e-paper screen, which has no updater.
+      x-examples: [admin_devices.json]
   # On the settings site (APP_HOST), not the devices' API (API_HOST): it's a page a person opens on the tablet, behind
   # the login, so it takes no device secret.
   /register:
@@ -3342,6 +3403,15 @@ $defs:
           Which Home Assistant lights the touchscreen may control. The server always sends it; null or left out is
           no light controls, so a config from before it was added reads the same, and a whole save (putConfig) that
           leaves it out keeps it as it is.
+      update_channel:
+        $ref: '#/$defs/UpdateChannel'
+        default: stable
+        readOnly: true
+        description: >-
+          Which releases the touchscreen's updater installs (UpdateChannel), which it reads from here with its
+          secret. An admin's, set with setTouchscreenUpdateChannel: neither its owner nor a save (putConfig,
+          putConfigSection) changes it, so a whole save sends it as it came. The server always sends it; every
+          touchscreen starts on stable, and one the server has no channel for is on stable.
       podcasts:
         anyOf:
         - $ref: '#/$defs/TouchscreenPodcasts'
@@ -3356,6 +3426,71 @@ $defs:
     - type
     - style
     - display
+    - update_channel
+  UpdateChannel:
+    enum:
+    - stable
+    - beta
+    type: string
+    description: >-
+      Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, the ones
+      still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin moves one
+      (setTouchscreenUpdateChannel).
+  UpdateChannelChange:
+    description: What setTouchscreenUpdateChannel takes.
+    type: object
+    additionalProperties: false
+    properties:
+      update_channel:
+        $ref: '#/$defs/UpdateChannel'
+    required:
+    - update_channel
+  AdminTouchscreen:
+    description: >-
+      A touchscreen as an admin sees it (listAdminDevices, setTouchscreenUpdateChannel), paired or not.
+    type: object
+    properties:
+      device_id:
+        $ref: '#/$defs/DeviceId'
+      name:
+        anyOf:
+        - type: string
+          minLength: 1
+        - type: 'null'
+        description: >-
+          The name its owner gave it, or the one it registered with (DeviceRegistration's name); null when it has
+          neither.
+      paired:
+        type: boolean
+        description: Whether it has an owner; false for one that registered itself and no one has paired.
+      last_seen:
+        anyOf:
+        - type: string
+          format: date-time
+        - type: 'null'
+        description: >-
+          When it last called the server (its last health report, reportHealth, or any other call with its secret),
+          in UTC; null when the server doesn't know.
+      update_channel:
+        $ref: '#/$defs/UpdateChannel'
+    required:
+    - device_id
+    - name
+    - paired
+    - last_seen
+    - update_channel
+  AdminDevices:
+    description: >-
+      What listAdminDevices answers: every touchscreen on the server, paired or not.
+    type: object
+    properties:
+      touchscreens:
+        type: array
+        items:
+          $ref: '#/$defs/AdminTouchscreen'
+        description: Sorted by device id; empty when there is none.
+    required:
+    - touchscreens
   TouchscreenStyle:
     description: How a touchscreen looks.
     type: object

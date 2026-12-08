@@ -106,16 +106,20 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `GET /spotify/sign-in` | `id` | a redirect to Spotify, or a page | on the settings site, with no login: where the phone that scanned a touchscreen's Spotify sign-in starts |
 | `GET /spotify/sign-in/callback` | `state`, `code` or `error` | a page | on the settings site, with no login: Spotify's redirect address for those sign-ins, which keeps Spotify's answer for the touchscreen |
 | `GET /account/parcel` | | a page | on the settings site, behind the login: where the person finds their Parcel API key and pastes it, for a device to send a phone to while its owner's account has none |
+| `GET /api/admin/devices` | | `AdminDevices` | for an admin: every touchscreen, paired or not (one that registered itself and no one has paired too), with its name if any, when it was last seen if the server knows, and its update channel |
+| `PUT /api/admin/devices/{device_id}/update-channel` | `UpdateChannelChange` | `AdminTouchscreen`; 400, 401, 403, 404, 409 | for an admin: move a touchscreen to the `stable` or `beta` update channel (`UpdateChannel`), which its config's `update_channel` answers from then on, for its updater; every touchscreen starts on `stable` |
 
-All but the registrations and the backgrounds take the device's secret as `Authorization: Bearer <secret>`
+All but the registrations, the backgrounds and the admin routes take the device's secret as `Authorization: Bearer <secret>`
 (`securitySchemes.deviceSecret`);
 `/register` takes the person's login instead, on the settings site rather than the devices' API.
+The admin routes (`/api/admin/...`) take the login of a person the server counts as an admin, on the settings site; anyone
+else signed in is a 403.
 The config and search routes also work on the settings site with the person's login instead of a secret, the config
 ones for the device their `device_id` query names. Both searches answer the same result shape (`SearchResult`: `id`,
 `name`, `subtitle`, `indent`) with a `value` that is what picking it saves, in the config's own shape.
 The routes are an OpenAPI 3.1 paths object in `store.yaml` (its `paths`), so `store.d.ts` types each route as well as
 its schemas (`paths["/api/devices/config"]["get"]`, `operations["getConfig"]`), and the reference lists them.
-`touchscreen.json`, `config_store.json`, `device_panels.json`, `frame_poll.json`, `kiosk_health.json` and `clips.json` are their examples.
+`touchscreen.json`, `config_store.json`, `device_panels.json`, `frame_poll.json`, `kiosk_health.json`, `clips.json` and `admin_devices.json` are their examples.
 The clips routes answer 503 while the server has no Matrix application service set up, which is where it keeps
 the clips.
 

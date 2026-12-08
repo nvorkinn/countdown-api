@@ -51,7 +51,8 @@
       "enabled": true,
       "days_ahead": null,
       "kept_hours": 4
-    }
+    },
+    "update_channel": "stable"
   },
   "weather": {
     "location": "London",
