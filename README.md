@@ -106,14 +106,14 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `GET /spotify/sign-in` | `id` | a redirect to Spotify, or a page | on the settings site, with no login: where the phone that scanned a touchscreen's Spotify sign-in starts |
 | `GET /spotify/sign-in/callback` | `state`, `code` or `error` | a page | on the settings site, with no login: Spotify's redirect address for those sign-ins, which keeps Spotify's answer for the touchscreen |
 | `GET /account/parcel` | | a page | on the settings site, behind the login: where the person finds their Parcel API key and pastes it, for a device to send a phone to while its owner's account has none |
-| `GET /api/admin/devices` | | `AdminDevices` | for an admin: every touchscreen, paired or not (one that registered itself and no one has paired too), with its name if any, when it was last seen if the server knows, and its update channel |
-| `PUT /api/admin/devices/{device_id}/update-channel` | `UpdateChannelChange` | `AdminTouchscreen`; 400, 401, 403, 404, 409 | for an admin: move a touchscreen to the `stable` or `beta` update channel (`UpdateChannel`), which its config's `update_channel` answers from then on, for its updater; every touchscreen starts on `stable` |
+| `GET /api/admin/devices` | | `AdminDevices` | for the admin group: every touchscreen, paired or not (one that registered itself and no one has paired too), with its name if any, when it was last seen if the server knows, and its update channel |
+| `PUT /api/admin/devices/{device_id}/update-channel` | `UpdateChannelChange` | `AdminTouchscreen`; 400, 401, 403, 404, 409 | for the admin group: move a touchscreen to the `stable` or `beta` update channel (`UpdateChannel`), which its config's `update_channel` answers from then on, for its updater; every touchscreen starts on `stable` |
 
 All but the registrations, the backgrounds and the admin routes take the device's secret as `Authorization: Bearer <secret>`
 (`securitySchemes.deviceSecret`);
 `/register` takes the person's login instead, on the settings site rather than the devices' API.
-The admin routes (`/api/admin/...`) take the login of a person the server counts as an admin, on the settings site; anyone
-else signed in is a 403.
+The admin routes (`/api/admin/...`) take the login of a person in the admin group, on the settings site; anyone else
+signed in is a 403. Only the admin group moves a touchscreen off `stable`.
 The config and search routes also work on the settings site with the person's login instead of a secret, the config
 ones for the device their `device_id` query names. Both searches answer the same result shape (`SearchResult`: `id`,
 `name`, `subtitle`, `indent`) with a `value` that is what picking it saves, in the config's own shape.

@@ -1991,8 +1991,9 @@ paths:
         '404':
           description: No such image, or it has expired.
       x-examples: [background.json]
-  # Admin only: on the settings site (APP_HOST), behind the login of a person the server counts as an admin, so they
-  # take no device secret. A person signed in who isn't an admin is a 403.
+  # Admin only: on the settings site (APP_HOST), behind the login of a person in the login's admin group, so they take
+  # no device secret. A person signed in who isn't in the admin group is a 403. Only the admin group moves a
+  # touchscreen off stable: no other route, and no save of its config, changes its update channel.
   /api/admin/devices:
     get:
       operationId: listAdminDevices
@@ -2012,7 +2013,7 @@ paths:
         '401':
           description: No login.
         '403':
-          description: Signed in, but not as an admin.
+          description: Signed in, but not in the admin group.
       x-examples: [admin_devices.json]
   /api/admin/devices/{device_id}/update-channel:
     put:
@@ -2046,7 +2047,7 @@ paths:
         '401':
           description: No login.
         '403':
-          description: Signed in, but not as an admin.
+          description: Signed in, but not in the admin group.
         '404':
           description: No such device.
         '409':
@@ -3409,7 +3410,7 @@ $defs:
         readOnly: true
         description: >-
           Which releases the touchscreen's updater installs (UpdateChannel), which it reads from here with its
-          secret. An admin's, set with setTouchscreenUpdateChannel: neither its owner nor a save (putConfig,
+          secret. The admin group's, set with setTouchscreenUpdateChannel: neither its owner nor a save (putConfig,
           putConfigSection) changes it, so a whole save sends it as it came. The server always sends it; every
           touchscreen starts on stable, and one the server has no channel for is on stable.
       podcasts:
@@ -3434,8 +3435,8 @@ $defs:
     type: string
     description: >-
       Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, the ones
-      still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin moves one
-      (setTouchscreenUpdateChannel).
+      still being tried out, as well as stable's. Every touchscreen starts on stable; only a person in the
+      admin group moves one (setTouchscreenUpdateChannel).
   UpdateChannelChange:
     description: What setTouchscreenUpdateChannel takes.
     type: object

@@ -1256,3 +1256,20 @@ def test_an_admin_moves_a_touchscreen_to_another_update_channel() -> None:
             check_schema("UpdateChannelChange", body)
         with pytest.raises(ValidationError):
             check_model("UpdateChannelChange", body)
+
+
+def test_only_the_admin_group_moves_a_touchscreen_off_stable() -> None:
+    paths = contract()["paths"]
+    for path, method in (("/api/admin/devices", "get"), ("/api/admin/devices/{device_id}/update-channel", "put")):
+        operation = paths[path][method]
+        # The admin group's login on the settings site, never a device's secret.
+        assert "security" not in operation
+        assert "admin group" in operation["responses"]["403"]["description"]
+    # No route but the admin one takes an update channel.
+    setters = [
+        (path, method)
+        for path, item in paths.items()
+        for method, operation in item.items()
+        if "UpdateChannelChange" in json.dumps(operation.get("requestBody", {}))
+    ]
+    assert setters == [("/api/admin/devices/{device_id}/update-channel", "put")]

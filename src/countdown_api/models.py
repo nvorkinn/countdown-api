@@ -25,7 +25,7 @@ DeviceId = Annotated[str, Field(pattern="^[0-9a-f]{12}$")]
 UpdateChannel = Literal["stable", "beta"]
 """Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or
 beta, the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only
-an admin moves one (setTouchscreenUpdateChannel).
+a person in the admin group moves one (setTouchscreenUpdateChannel).
 """
 
 
@@ -56,8 +56,8 @@ class AdminTouchscreen(BaseModel):
     update_channel: UpdateChannel = Field(
         description=(
             "Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, "
-            "the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin "
-            "moves one (setTouchscreenUpdateChannel)."
+            "the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only a person in"
+            " the admin group moves one (setTouchscreenUpdateChannel)."
         ),
     )
 
@@ -2436,8 +2436,8 @@ class TouchscreenConfig(ConfigBase):
     update_channel: UpdateChannel = Field(
         description=(
             "Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, "
-            "the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin "
-            "moves one (setTouchscreenUpdateChannel)."
+            "the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only a person in"
+            " the admin group moves one (setTouchscreenUpdateChannel)."
         ),
     )
     podcasts: TouchscreenPodcasts | None = Field(
@@ -2486,8 +2486,8 @@ class UpdateChannelChange(BaseModel):
     update_channel: UpdateChannel = Field(
         description=(
             "Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, "
-            "the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin "
-            "moves one (setTouchscreenUpdateChannel)."
+            "the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only a person in"
+            " the admin group moves one (setTouchscreenUpdateChannel)."
         ),
     )
 

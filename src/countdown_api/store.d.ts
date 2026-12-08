@@ -1357,7 +1357,7 @@ export interface components {
        */
       lights: components["schemas"]["TouchscreenLights"] | null;
       /**
-       * @description Which releases the touchscreen's updater installs (UpdateChannel), which it reads from here with its secret. An admin's, set with setTouchscreenUpdateChannel: neither its owner nor a save (putConfig, putConfigSection) changes it, so a whole save sends it as it came. The server always sends it; every touchscreen starts on stable, and one the server has no channel for is on stable.
+       * @description Which releases the touchscreen's updater installs (UpdateChannel), which it reads from here with its secret. The admin group's, set with setTouchscreenUpdateChannel: neither its owner nor a save (putConfig, putConfigSection) changes it, so a whole save sends it as it came. The server always sends it; every touchscreen starts on stable, and one the server has no channel for is on stable.
        * @default stable
        */
       readonly update_channel: components["schemas"]["UpdateChannel"];
@@ -1374,7 +1374,7 @@ export interface components {
       type: "touchscreen";
     });
     /**
-     * @description Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin moves one (setTouchscreenUpdateChannel).
+     * @description Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only a person in the admin group moves one (setTouchscreenUpdateChannel).
      * @enum {string}
      */
     UpdateChannel: "stable" | "beta";
@@ -4260,7 +4260,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Signed in, but not as an admin. */
+      /** @description Signed in, but not in the admin group. */
       403: {
         headers: {
           [name: string]: unknown;
@@ -4307,7 +4307,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Signed in, but not as an admin. */
+      /** @description Signed in, but not in the admin group. */
       403: {
         headers: {
           [name: string]: unknown;
