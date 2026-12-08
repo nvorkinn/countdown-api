@@ -62,7 +62,7 @@ jobs:
       # the wheel.
       - name: Install the wheel, then import it
         run: |
-          uv venv --python 3.14 "$RUNNER_TEMP/base"
+          uv venv --python 3.15 "$RUNNER_TEMP/base"
           uv pip install --python "$RUNNER_TEMP/base/bin/python" "$(ls dist/*.whl)"
           cd "$RUNNER_TEMP"
           for module in models keys scripts fixtures; do base/bin/python -I -c "import countdown_api.$module"; done
