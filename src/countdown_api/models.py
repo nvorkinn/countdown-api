@@ -18,6 +18,56 @@ class AccountLink(BaseModel):
     linked: bool = Field(description="Whether the account has the login or key the service needs.")
 
 
+DeviceId = Annotated[str, Field(pattern="^[0-9a-f]{12}$")]
+"""A device's id, 12 hex digits (six random bytes), as the broker registered it."""
+
+
+UpdateChannel = Literal["stable", "beta"]
+"""Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or
+beta, the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only
+an admin moves one (setTouchscreenUpdateChannel).
+"""
+
+
+class AdminTouchscreen(BaseModel):
+    """The ``AdminTouchscreen`` object.
+
+    A touchscreen as an admin sees it (listAdminDevices, setTouchscreenUpdateChannel), paired or not.
+    """
+
+    device_id: DeviceId = Field(
+        description="A device's id, 12 hex digits (six random bytes), as the broker registered it.",
+    )
+    name: Annotated[str, Field(min_length=1)] | None = Field(
+        description=(
+            "The name its owner gave it, or the one it registered with (DeviceRegistration's name); null when it has "
+            "neither."
+        ),
+    )
+    paired: bool = Field(
+        description="Whether it has an owner; false for one that registered itself and no one has paired.",
+    )
+    last_seen: datetime | None = Field(
+        description=(
+            "When it last called the server (its last health report, reportHealth, or any other call with its secret),"
+            " in UTC; null when the server doesn't know."
+        ),
+    )
+    update_channel: UpdateChannel = Field(
+        description=(
+            "Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, "
+            "the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin "
+            "moves one (setTouchscreenUpdateChannel)."
+        ),
+    )
+
+
+class AdminDevices(BaseModel):
+    """What listAdminDevices answers: every touchscreen on the server, paired or not."""
+
+    touchscreens: list[AdminTouchscreen] = Field(description="Sorted by device id; empty when there is none.")
+
+
 AlbumArt = bytes
 """An image file's own bytes (a JPEG, as the music service serves it)."""
 
@@ -177,10 +227,6 @@ ClipKind = Literal["audio", "video"]
 """A voice clip (`audio`: WebM with Opus, `audio/webm`) or a video clip (`video`: WebM with VP8 or VP9
 and Opus, `video/webm`).
 """
-
-
-DeviceId = Annotated[str, Field(pattern="^[0-9a-f]{12}$")]
-"""A device's id, 12 hex digits (six random bytes), as the broker registered it."""
 
 
 class ClipTablet(BaseModel):
@@ -2387,6 +2433,13 @@ class TouchscreenConfig(ConfigBase):
             " leaves it out keeps it as it is."
         ),
     )
+    update_channel: UpdateChannel = Field(
+        description=(
+            "Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, "
+            "the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin "
+            "moves one (setTouchscreenUpdateChannel)."
+        ),
+    )
     podcasts: TouchscreenPodcasts | None = Field(
         default=None,
         description=(
@@ -2421,6 +2474,20 @@ class TouchscreenRegistration(BaseModel):
         description=(
             "A URL of the tablet's own app to come back to, on an origin the server allows; it gets `device_id` (or "
             "`error=taken`) added to its query."
+        ),
+    )
+
+
+class UpdateChannelChange(BaseModel):
+    """What setTouchscreenUpdateChannel takes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    update_channel: UpdateChannel = Field(
+        description=(
+            "Which releases a touchscreen's updater installs: stable, the releases every touchscreen gets, or beta, "
+            "the ones still being tried out, as well as stable's. Every touchscreen starts on stable; only an admin "
+            "moves one (setTouchscreenUpdateChannel)."
         ),
     )
 

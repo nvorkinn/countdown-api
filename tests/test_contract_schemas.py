@@ -95,6 +95,8 @@ def test_the_routes_are_what_they_were() -> None:
     assert sorted(OPERATIONS) == [
         ("/account/nrk", "get"),
         ("/account/parcel", "get"),
+        ("/api/admin/devices", "get"),
+        ("/api/admin/devices/{device_id}/update-channel", "put"),
         ("/api/backgrounds/{digest}", "get"),
         ("/api/devices/account", "get"),
         ("/api/devices/arrivals", "get"),

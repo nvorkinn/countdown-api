@@ -638,6 +638,39 @@ export function getBackgroundImageUrl(
 }
 
 /**
+ * Every touchscreen on the server, for an admin.
+ *
+ * `GET /api/admin/devices`.
+ */
+export function listAdminDevices(
+  client: Client,
+  options: RequestOptions = {},
+): Promise<Result<operations["listAdminDevices"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, { ...options, method: "GET", path: "/api/admin/devices", secret: false, json: true });
+}
+
+/**
+ * Set which releases a touchscreen's updater installs.
+ *
+ * `PUT /api/admin/devices/{device_id}/update-channel`.
+ */
+export function setTouchscreenUpdateChannel(
+  client: Client,
+  path: operations["setTouchscreenUpdateChannel"]["parameters"]["path"],
+  body: operations["setTouchscreenUpdateChannel"]["requestBody"]["content"]["application/json"],
+  options: RequestOptions = {},
+): Promise<Result<operations["setTouchscreenUpdateChannel"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, {
+    ...options,
+    method: "PUT",
+    path: `/api/admin/devices/${encodeURIComponent(path.device_id)}/update-channel`,
+    body,
+    secret: false,
+    json: true,
+  });
+}
+
+/**
  * Register a touchscreen and make the person signed in on it its owner.
  *
  * The address of the page `GET /register`, to send a browser to.

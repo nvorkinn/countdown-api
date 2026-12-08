@@ -602,8 +602,8 @@ def test_a_touchscreen_config_from_before_its_language_is_english() -> None:
 
 def test_a_touchscreens_config_has_only_what_it_shows_itself() -> None:
     # The flat fields, whether its brightness can be set, its language, the panels it shows, its look, its screen's
-    # sleep, its parcel notices, its lights and its time zone: no pairing code, interval, music or other
-    # integrations, which only an e-paper screen has.
+    # sleep, its parcel notices, its lights, its time zone and its update channel: no pairing code, interval, music
+    # or other integrations, which only an e-paper screen has.
     assert set(models.TouchscreenConfig.model_fields) == {
         "device_id",
         "type",
@@ -623,6 +623,7 @@ def test_a_touchscreens_config_has_only_what_it_shows_itself() -> None:
         "parcels",
         "lights",
         "podcasts",
+        "update_channel",
     }
     assert set(TOUCHSCREEN["config"]) == set(models.TouchscreenConfig.model_fields)
     epaper_only = set(models.EpaperConfig.model_fields) - set(models.TouchscreenConfig.model_fields)
@@ -1206,3 +1207,52 @@ def test_a_clip_is_at_most_a_minute_and_a_second_long_and_goes_to_someone() -> N
             check_schema("ClipId", bad)
     with pytest.raises(jsonschema.ValidationError):
         check_schema("ClipKind", "image")
+
+
+def test_every_touchscreen_starts_on_the_stable_update_channel() -> None:
+    assert check("TouchscreenConfig", TOUCHSCREEN["config"]).update_channel == "stable"
+    assert check("UpdateChannel", "beta") == "beta"
+    # Required in what the server answers, and only stable or beta.
+    jsonschema = pytest.importorskip("jsonschema")
+    wrong = (
+        {key: value for key, value in TOUCHSCREEN["config"].items() if key != "update_channel"},
+        {**TOUCHSCREEN["config"], "update_channel": "nightly"},
+    )
+    for config in wrong:
+        with pytest.raises(jsonschema.ValidationError):
+            check_schema("ConfigResponse", config)
+        with pytest.raises(ValidationError):
+            check_model("ConfigResponse", config)
+    # A save can't change it: it's the server's, set by an admin.
+    assert contract()["$defs"]["TouchscreenConfig"]["properties"]["update_channel"]["readOnly"]
+
+
+ADMIN = fixtures.load("admin_devices.json")
+
+
+def test_an_admin_lists_every_touchscreen_paired_or_not() -> None:
+    listed = check("AdminDevices", ADMIN["devices"]).touchscreens
+    assert [touchscreen.device_id for touchscreen in listed] == sorted(touchscreen.device_id for touchscreen in listed)
+    paired, unpaired = listed
+    assert paired.device_id == TOUCHSCREEN["device_id"]
+    assert paired.paired
+    assert paired.last_seen is not None
+    # One that registered itself and no one has paired: no name, never seen since, and on stable like every other.
+    assert not unpaired.paired
+    assert (unpaired.name, unpaired.last_seen) == (None, None)
+    assert {touchscreen.update_channel for touchscreen in listed} == {"stable"}
+
+
+def test_an_admin_moves_a_touchscreen_to_another_update_channel() -> None:
+    change = check("UpdateChannelChange", ADMIN["change"])
+    changed = check("AdminTouchscreen", ADMIN["changed"])
+    assert changed.device_id == ADMIN["device_id"]
+    assert changed.update_channel == change.update_channel == "beta"
+    before = next(t for t in ADMIN["devices"]["touchscreens"] if t["device_id"] == ADMIN["device_id"])
+    assert {**before, "update_channel": "beta"} == ADMIN["changed"]
+    jsonschema = pytest.importorskip("jsonschema")
+    for body in ({}, {"update_channel": "nightly"}, {"update_channel": "beta", "device_id": ADMIN["device_id"]}):
+        with pytest.raises(jsonschema.ValidationError):
+            check_schema("UpdateChannelChange", body)
+        with pytest.raises(ValidationError):
+            check_model("UpdateChannelChange", body)
