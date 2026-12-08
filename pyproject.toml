@@ -4,7 +4,7 @@ name = "countdown-api"
 version = "0.0.0"
 description = "The Redis store contract between the countdown broker and its renderers: the keys, the schemas of their values, the Lua scripts, canonical examples, and the code generated from them."
 license = "MIT"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 dependencies = ["pydantic"]
 
 [build-system]
