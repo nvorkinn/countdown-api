@@ -85,6 +85,7 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `GET /api/devices/soloist/keys` | | `SoloistKeys` | which of the touchscreen's people have a key saved; never a key |
 | `GET /api/devices/soloist/key` | `person` | `SoloistApiKey` | the key saved for one of the touchscreen's people, which it starts its Soloist daemon with for them; `Cache-Control: no-store`, and never answered cross-origin |
 | `DELETE /api/devices/soloist/keys/{person}` | | 204 | forget the key saved for one of the touchscreen's people |
+| `POST /api/devices/tailscale/key` | | `TailscaleKey` | a single-use Tailscale auth key a paired touchscreen joins the admin's tailnet with, lasting minutes; `Cache-Control: no-store`, and never answered cross-origin |
 | `POST /api/devices/spotify/sign-ins` | `SpotifySignInRequest` | `SpotifySignIn` (201) | a Spotify sign-in a touchscreen shows as a code to scan: the phone signs in at Spotify through the settings site's `/spotify/sign-in`, with the touchscreen's PKCE challenge; ten minutes |
 | `GET /api/devices/spotify/sign-ins/{id}` | | `SpotifySignInResult` | `waiting`, or once the phone is back Spotify's code (`done`) or error (`failed`), answered once; the touchscreen exchanges the code with its own verifier |
 | `GET /api/devices/setup` | `device_id` (the settings site only) | `SetupStatus`; 404 for a touchscreen that has reported nothing | which step a touchscreen's setup is at, for it and its owner's phone to show the same one; with it, while the step is `spotify`, the sign-in the server made for the phone |

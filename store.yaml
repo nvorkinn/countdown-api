@@ -1400,6 +1400,44 @@ paths:
         '409':
           description: The device isn't paired yet, or isn't a touchscreen.
       x-examples: [touchscreen.json]
+  /api/devices/tailscale/key:
+    post:
+      operationId: issueTailscaleKey
+      summary: A Tailscale auth key the touchscreen joins the admin's tailnet with.
+      description: >-
+        A new Tailscale auth key (TailscaleKey), which the touchscreen's own root service passes to `tailscale up` so
+        the admin can reach it for maintenance wherever it lives. The server makes it with Tailscale's API: single
+        use, tagged, lasting minutes and, unless the server is set otherwise, not approved beforehand, so the
+        touchscreen is on the tailnet only once the admin approves it there. The server keeps the credential the keys
+        are made with, which never reaches a device. Only a paired touchscreen gets a key. Ask only when the
+        touchscreen isn't logged in to Tailscale, use the key at once and neither store nor log it; the answer is
+        `Cache-Control: no-store`, and it is never answered to a web page on another origin (no CORS headers).
+      security:
+      - deviceSecret: []
+      responses:
+        '200':
+          description: The key.
+          headers:
+            Cache-Control:
+              description: Always `no-store`, so nothing between the server and the touchscreen keeps the key.
+              schema:
+                const: no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/TailscaleKey'
+        '401':
+          description: A missing or unknown secret.
+        '409':
+          description: The device isn't paired yet, or isn't a touchscreen.
+        '429':
+          description: The touchscreen asked for keys too often; Retry-After says when to ask again.
+        '502':
+          description: Tailscale couldn't be reached, or refused to make the key.
+        '503':
+          description: This server makes no Tailscale keys.
+      x-examples: [touchscreen.json]
   /api/devices/spotify/sign-ins:
     post:
       operationId: createSpotifySignIn
@@ -3856,6 +3894,23 @@ $defs:
         description: The key, passed to Soloist as --api-key.
     required:
     - api_key
+  TailscaleKey:
+    description: >-
+      A Tailscale auth key (issueTailscaleKey) and how long it lasts. A secret until it is used, which a touchscreen
+      passes to `tailscale up` and neither stores nor logs.
+    type: object
+    properties:
+      key:
+        type: string
+        minLength: 1
+        description: The key, passed to `tailscale up` as --auth-key. It works once.
+      expires_in:
+        type: integer
+        exclusiveMinimum: 0
+        description: The seconds the key can still be used for.
+    required:
+    - key
+    - expires_in
   SpotifySignInId:
     type: string
     pattern: ^[0-9a-f]{32}$

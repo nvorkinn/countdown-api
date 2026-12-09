@@ -2220,6 +2220,18 @@ Subscription = list[Annotated[str, Field(min_length=1)]]
 """A subscription set's members, in no order. See `sources` for each source's."""
 
 
+class TailscaleKey(BaseModel):
+    """A Tailscale auth key (issueTailscaleKey) and how long it lasts.
+
+    A secret until it is used, which a touchscreen passes to `tailscale up` and neither stores nor logs.
+    """
+
+    key: Annotated[str, Field(min_length=1)] = Field(
+        description="The key, passed to `tailscale up` as --auth-key. It works once.",
+    )
+    expires_in: Annotated[int, Field(gt=0)] = Field(description="The seconds the key can still be used for.")
+
+
 class TouchscreenQuietHours(BaseModel):
     """The ``TouchscreenQuietHours`` object.
 

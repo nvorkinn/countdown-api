@@ -351,6 +351,18 @@ export function getSoloistKey(
 }
 
 /**
+ * A Tailscale auth key the touchscreen joins the admin's tailnet with.
+ *
+ * `POST /api/devices/tailscale/key`, with the device's secret.
+ */
+export function issueTailscaleKey(
+  client: Client,
+  options: RequestOptions = {},
+): Promise<Result<operations["issueTailscaleKey"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, { ...options, method: "POST", path: "/api/devices/tailscale/key", secret: true, json: true });
+}
+
+/**
  * A Spotify sign-in a touchscreen hands to a phone, by a code to scan.
  *
  * `POST /api/devices/spotify/sign-ins`, with the device's secret.
