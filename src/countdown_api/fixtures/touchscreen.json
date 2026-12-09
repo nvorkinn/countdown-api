@@ -219,6 +219,10 @@
   "soloist_key": {
     "api_key": "example-not-a-real-soloist-api-key"
   },
+  "tailscale_key": {
+    "key": "tskey-auth-example-not-a-real-key",
+    "expires_in": 600
+  },
   "spotify_sign_in_request": {
     "client_id": "79012ca710ca4dd5ad18c2973510b670",
     "code_challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",

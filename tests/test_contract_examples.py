@@ -397,6 +397,15 @@ def test_each_of_a_touchscreens_people_saves_their_own_soloist_key_with_a_code()
     assert key.api_key not in str(TOUCHSCREEN["soloist_keys"])
 
 
+def test_a_touchscreen_joins_the_admins_tailnet_with_a_short_lived_key() -> None:
+    key = check("TailscaleKey", TOUCHSCREEN["tailscale_key"])
+
+    assert key.key
+    assert key.expires_in == 600
+    # The key and how long it lasts, and nothing of the credential the server makes keys with.
+    assert set(TOUCHSCREEN["tailscale_key"]) == {"key", "expires_in"}
+
+
 def test_a_touchscreens_people_sign_in_to_spotify_on_their_phones() -> None:
     asked = check("SpotifySignInRequest", TOUCHSCREEN["spotify_sign_in_request"])
     sign_in = check("SpotifySignIn", TOUCHSCREEN["spotify_sign_in"])

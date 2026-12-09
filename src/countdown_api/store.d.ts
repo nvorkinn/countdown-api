@@ -330,6 +330,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/tailscale/key": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A Tailscale auth key the touchscreen joins the admin's tailnet with.
+     * @description A new Tailscale auth key (TailscaleKey), which the touchscreen's own root service passes to `tailscale up` so the admin can reach it for maintenance wherever it lives. The server makes it with Tailscale's API: single use, tagged, lasting minutes and, unless the server is set otherwise, not approved beforehand, so the touchscreen is on the tailnet only once the admin approves it there. The server keeps the credential the keys are made with, which never reaches a device. Only a paired touchscreen gets a key. Ask only when the touchscreen isn't logged in to Tailscale, use the key at once and neither store nor log it; the answer is `Cache-Control: no-store`, and it is never answered to a web page on another origin (no CORS headers).
+     */
+    post: operations["issueTailscaleKey"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/devices/spotify/sign-ins": {
     parameters: {
       query?: never;
@@ -1565,6 +1585,13 @@ export interface components {
       /** @description The key, passed to Soloist as --api-key. */
       api_key: string;
     };
+    /** @description A Tailscale auth key (issueTailscaleKey) and how long it lasts. A secret until it is used, which a touchscreen passes to `tailscale up` and neither stores nor logs. */
+    TailscaleKey: {
+      /** @description The key, passed to `tailscale up` as --auth-key. It works once. */
+      key: string;
+      /** @description The seconds the key can still be used for. */
+      expires_in: number;
+    };
     /** @description A Spotify sign-in's id, 32 hex digits, opened as a link and sent to Spotify as its state. */
     SpotifySignInId: string;
     /** @description What createSpotifySignIn takes: what the phone asks Spotify for on the touchscreen's behalf. Nothing of it is secret. */
@@ -2396,6 +2423,7 @@ export type SoloistKeyCodeRequest = components["schemas"]["SoloistKeyCodeRequest
 export type SoloistKeyCode = components["schemas"]["SoloistKeyCode"];
 export type SoloistKeys = components["schemas"]["SoloistKeys"];
 export type SoloistApiKey = components["schemas"]["SoloistApiKey"];
+export type TailscaleKey = components["schemas"]["TailscaleKey"];
 export type SpotifySignInId = components["schemas"]["SpotifySignInId"];
 export type SpotifySignInRequest = components["schemas"]["SpotifySignInRequest"];
 export type SpotifySignIn = components["schemas"]["SpotifySignIn"];
@@ -3376,6 +3404,63 @@ export interface operations {
       };
       /** @description The device isn't paired yet, or isn't a touchscreen. */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  issueTailscaleKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The key. */
+      200: {
+        headers: {
+          /** @description Always `no-store`, so nothing between the server and the touchscreen keeps the key. */
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TailscaleKey"];
+        };
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The device isn't paired yet, or isn't a touchscreen. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The touchscreen asked for keys too often; Retry-After says when to ask again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Tailscale couldn't be reached, or refused to make the key. */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description This server makes no Tailscale keys. */
+      503: {
         headers: {
           [name: string]: unknown;
         };
