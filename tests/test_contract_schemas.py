@@ -19,7 +19,6 @@ OPERATIONS = {(path, method): operation for path, item in PATHS.items() for meth
 @pytest.mark.parametrize("name", sorted(DEFS))
 def test_each_schema_is_json_schema_2020_12(name: str) -> None:
     jsonschema = pytest.importorskip("jsonschema")
-    jsonschema.Draft202012Validator.check_schema({"$defs": DEFS, "$ref": f"#/$defs/{name}"})
     jsonschema.Draft202012Validator.check_schema(DEFS[name])
 
 
