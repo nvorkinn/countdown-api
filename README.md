@@ -258,7 +258,8 @@ main's contract. Every push to main also sends a `countdown-api-main`
 and countdown-esp32, whose "Bump countdown-api" workflow points their submodule at main on the branch
 `chore/bump-countdown-api` and opens a PR for it, or updates the one already open. Both ends use the
 `COUNTDOWN_API_BUMP_TOKEN` secret, a fine-grained PAT with Contents and Pull requests read and write on the four
-consumers.
+consumers. The same PAT has Contents read and write on this repository: [Regenerate](.github/workflows/regenerate.yml)
+pushes with it, so that CI runs on the commit it adds to a PR.
 
 Pages needs Settings > Pages > Source set to "GitHub Actions", and the `github-pages` environment to
 allow the branch `main`.

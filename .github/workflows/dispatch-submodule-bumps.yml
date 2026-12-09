@@ -8,6 +8,7 @@ name: Dispatch submodule bumps
 # Sending a repository_dispatch to another repository takes a token with Contents read and write on it: set the
 # COUNTDOWN_API_BUMP_TOKEN secret to a fine-grained PAT with that on countdown, countdown-server, the-max-mix and
 # countdown-esp32 (the same PAT, with Pull requests read and write as well, serves as their COUNTDOWN_API_BUMP_TOKEN).
+# regenerate.yml pushes with the same secret, which takes Contents read and write on this repository as well.
 on:
   push:
     branches: [main]
