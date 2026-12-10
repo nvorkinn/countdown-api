@@ -4262,7 +4262,6 @@ $defs:
         description: The scopes it asks for, space-separated.
       someone_new:
         type: boolean
-        default: false
         description: >-
           Whether someone new to the touchscreen is signing in. The phone is then signed out of Spotify on its way
           there, so Spotify asks who is signing in, rather than letting whoever its browser last signed in as straight
