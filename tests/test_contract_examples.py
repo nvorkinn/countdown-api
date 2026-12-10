@@ -367,6 +367,12 @@ def test_the_stops_near_a_postcode_are_the_searchs_stops_nearest_first() -> None
         assert (stop.value.source, stop.value.id) == (stop.source, stop.id) == ("tfl", stop.id)
     assert {"940GZZLUEAC", "940GZZLUKNG"} <= {stop.id for stop in stops}
     assert {stop.mode for stop in stops} == {"bus", "tube"}
+    # In the server's words, not TfL's: a station without "Underground Station", a subtitle of at most six routes.
+    for stop in stops:
+        assert not stop.name.endswith(" Station")
+        shown = ", ".join(stop.lines[:6]) + (f" (+{len(stop.lines) - 6} more)" if len(stop.lines) > 6 else "")
+        assert stop.subtitle == (f"Underground • {shown}" if stop.mode == "tube" else f"Stop {stop.letter} • {shown}")
+    assert any(len(stop.lines) > 6 for stop in stops)
 
 
 def test_a_touchscreen_gets_its_owners_spotify_as_a_short_lived_token() -> None:

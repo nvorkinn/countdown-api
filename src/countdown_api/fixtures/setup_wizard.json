@@ -42,8 +42,8 @@
     "stations": [
       {
         "id": "940GZZLUKNG",
-        "name": "Kennington Underground Station",
-        "subtitle": "Northern",
+        "name": "Kennington",
+        "subtitle": "Underground • Northern",
         "indent": false,
         "value": {
           "source": "tfl",
@@ -58,8 +58,8 @@
       },
       {
         "id": "940GZZLUEAC",
-        "name": "Elephant & Castle Underground Station",
-        "subtitle": "Bakerloo, Northern",
+        "name": "Elephant & Castle",
+        "subtitle": "Underground • Bakerloo, Northern",
         "indent": false,
         "value": {
           "source": "tfl",
@@ -93,7 +93,7 @@
       {
         "id": "490014501M",
         "name": "Westmoreland Road",
-        "subtitle": "Stop M • 12, 68, 148, 171, 176, 468, N68, N89, N171",
+        "subtitle": "Stop M • 12, 68, 148, 171, 176, 468 (+3 more)",
         "indent": false,
         "value": {
           "source": "tfl",
@@ -138,14 +138,14 @@
       {
         "id": "MTA:127",
         "name": "Times Sq-42 St",
-        "subtitle": "1, 2, 3, 7, N, Q",
+        "subtitle": "Subway • 1, 2, 3, 7, N, Q",
         "indent": false,
         "value": {
           "source": "mta",
           "id": "MTA:127"
         },
         "source": "mta",
-        "area": "Manhattan",
+        "area": "New York",
         "mode": "subway",
         "letter": "",
         "lines": ["1", "2", "3", "7", "N", "Q"],
@@ -154,14 +154,14 @@
       {
         "id": "MTA:D15",
         "name": "47-50 Sts-Rockefeller Ctr",
-        "subtitle": "B, D, F, M",
+        "subtitle": "Subway • B, D, F, M",
         "indent": false,
         "value": {
           "source": "mta",
           "id": "MTA:D15"
         },
         "source": "mta",
-        "area": "Manhattan",
+        "area": "New York",
         "mode": "subway",
         "letter": "",
         "lines": ["B", "D", "F", "M"],
@@ -184,7 +184,7 @@
       {
         "id": "LAMETRO:rail:80122S",
         "name": "7th Street / Metro Center Station",
-        "subtitle": "A, B, D, E",
+        "subtitle": "Metro Rail • A, B, D, E",
         "indent": false,
         "value": {
           "source": "lametro",
@@ -202,7 +202,7 @@
       {
         "id": "LAMETRO:bus:5377",
         "name": "7th / Flower",
-        "subtitle": "SB • 20, 51, 60, 720",
+        "subtitle": "Southbound • 20, 51, 60, 720",
         "indent": false,
         "value": {
           "source": "lametro",
