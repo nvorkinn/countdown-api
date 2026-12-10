@@ -72,7 +72,9 @@ def test_each_routes_schemas_security_and_examples_exist(path: str, method: str)
         "/spotify/sign-in",
         "/spotify/sign-in/callback",
     }
-    assert path.startswith("/api/") or path in pages
+    # And what the-max-mix's phone wizard, which the settings site serves, calls there during a touchscreen's setup.
+    wizard = path.startswith("/device/{device_id}/setup/")
+    assert path.startswith("/api/") or path in pages or wizard
     refs = _refs(operation)
     # A page may take nothing and answer only itself; every route of the API has a schema.
     assert refs or path in pages
@@ -134,6 +136,15 @@ def test_the_routes_are_what_they_were() -> None:
         ("/api/stops/near", "get"),
         ("/api/stops/search", "get"),
         ("/device/{device_id}", "get"),
+        ("/device/{device_id}/setup/api/location", "get"),
+        ("/device/{device_id}/setup/api/location/near", "post"),
+        ("/device/{device_id}/setup/api/location/postcode", "post"),
+        ("/device/{device_id}/setup/api/location/save", "post"),
+        ("/device/{device_id}/setup/api/location/skip", "post"),
+        ("/device/{device_id}/setup/api/soloist-key", "post"),
+        ("/device/{device_id}/setup/api/spotify", "post"),
+        ("/device/{device_id}/setup/wizard", "get"),
+        ("/device/{device_id}/setup/wizard", "post"),
         ("/register", "get"),
         ("/register", "post"),
         ("/soloist", "get"),

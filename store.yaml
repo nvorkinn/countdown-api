@@ -2197,7 +2197,7 @@ paths:
 
   # On the settings site too, behind the login: a device's own settings, which a touchscreen shows in a frame in its
   # Settings tab (embed=1). The site has more pages per device (/device/{device_id}/...), but this is the one a device
-  # links to.
+  # links to; the routes the-max-mix's phone wizard calls under /device/{device_id}/setup/ follow it.
   /device/{device_id}:
     get:
       operationId: deviceSettingsPage
@@ -2229,6 +2229,434 @@ paths:
                 type: string
         '404':
           description: No such device, or not one of the signed-in person's.
+  # The phone's half of a touchscreen's setup wizard. The wizard is the-max-mix's, a static bundle per release that the
+  # settings site (APP_HOST) serves at /wizard/<release>/ for the phone of a touchscreen running that release, so
+  # these are the routes it calls there, same-origin, with the owner's login and no device secret: one page that
+  # says whether the bundle is there to open, and under /device/{device_id}/setup/api what each step does on the
+  # phone. Which step the setup is at, the wizard asks getSetup with `device_id`. Several releases' wizards call one
+  # server at once, so a change here is additive. Every POST is JSON sent from the settings site itself (anything
+  # else is a 400), which is what keeps another site from posting with the person's login, so the ones that say
+  # nothing still send `{}`. No answer is kept (`Cache-Control: no-store`).
+  /device/{device_id}/setup/wizard:
+    get:
+      operationId: getSetupWizard
+      summary: Whether the phone wizard for a touchscreen's release is there to open.
+      description: >-
+        How the wizard bundle for the release the touchscreen runs stands (SetupWizardStatus), which the settings
+        site's own waiting page asks every couple of seconds until it can send the phone on. The touchscreen's pairing
+        code carries its version, and the server keeps the release from it when the phone pairs. Asking starts the
+        fetch of a bundle the server doesn't have yet: it downloads the release's `wizard-<release>.tar.gz` from
+        the-max-mix's GitHub release, checks its build attestation, and unpacks it. Never another release's bundle
+        instead.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      responses:
+        '200':
+          description: How the bundle stands.
+          headers:
+            Cache-Control:
+              description: Always `no-store`, so nothing keeps the answer.
+              schema:
+                const: no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupWizardStatus'
+        '401':
+          description: No login.
+        '404':
+          description: No such device, or not one of the signed-in person's.
+      x-examples: [setup_wizard.json]
+    post:
+      operationId: retrySetupWizard
+      summary: Fetch a touchscreen's phone wizard again after it failed.
+      description: >-
+        Starts the fetch again for a bundle whose download or check failed (`failed`), and answers how it then stands,
+        as getSetupWizard does. For one that is `ready`, `fetching` or `none` it changes nothing.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/$defs/EmptyRequest'
+      responses:
+        '200':
+          description: How the bundle stands now.
+          headers:
+            Cache-Control:
+              description: Always `no-store`, so nothing keeps the answer.
+              schema:
+                const: no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupWizardStatus'
+        '400':
+          description: >-
+            A body that isn't an EmptyRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings
+            site itself.
+        '401':
+          description: No login.
+        '404':
+          description: No such device, or not one of the signed-in person's.
+      x-examples: [setup_wizard.json]
+  /device/{device_id}/setup/api/spotify:
+    post:
+      operationId: setupSpotifySignIn
+      summary: Where the phone goes to sign the touchscreen's first person in to Spotify.
+      description: >-
+        At the `spotify` step (SetupStep): the address of the Spotify sign-in to send the phone to
+        (spotifySignInPage), which the server makes from the challenge the touchscreen reported (reportSetup) or has
+        open already. With nothing to go to yet (`url` null) the wizard waits and asks again: the touchscreen hasn't
+        reported its challenge, or the phone is just back from Spotify and the touchscreen is taking the code.
+        Spotify's callback (spotifySignInCallbackPage) sends the phone back to the setup, and so to the wizard.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/$defs/EmptyRequest'
+      responses:
+        '200':
+          description: Where to go, or that there is nowhere yet.
+          headers:
+            Cache-Control:
+              description: Always `no-store`, so nothing keeps the answer.
+              schema:
+                const: no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupSpotifyTarget'
+        '400':
+          description: >-
+            A body that isn't an EmptyRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings
+            site itself.
+        '401':
+          description: No login.
+        '404':
+          description: No such device, or not one of the signed-in person's.
+        '409':
+          description: >-
+            `not_at_step`: the setup isn't at `spotify`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+      x-examples: [setup_wizard.json]
+  /device/{device_id}/setup/api/soloist-key:
+    post:
+      operationId: saveSetupSoloistKey
+      summary: Save the Soloist API key the touchscreen's first person pasted on the phone.
+      description: >-
+        Saves the key against the code the touchscreen last asked for (createSoloistKeyCode), which the phone never
+        sees, as saveSoloistKeyPage's form does for a person added later. The key is never answered back nor logged.
+        The step moves on once it is saved, which getSetup then says.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/$defs/SetupSoloistKeyRequest'
+      responses:
+        '204':
+          description: Saved.
+        '400':
+          description: >-
+            A body that isn't a SetupSoloistKeyRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings
+            site itself.
+        '401':
+          description: No login.
+        '404':
+          description: No such device, or not one of the signed-in person's.
+        '409':
+          description: >-
+            `spent`: the touchscreen has no code open (it lapsed, or was used), so it has to ask for a new
+            one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+        '422':
+          description: >-
+            `invalid`: an empty key, or one longer than 512 characters. The code is still open.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+      x-examples: [setup_wizard.json]
+  /device/{device_id}/setup/api/location:
+    get:
+      operationId: getSetupLocation
+      summary: What the location step calls a postcode where the touchscreen seems to be.
+      description: >-
+        At the `location` step: whether the touchscreen seems to be in the US (by its weather place, which the server
+        guessed from its IP when it registered), where the wizard says "ZIP code" for a postcode.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      responses:
+        '200':
+          description: Whether it seems to be in the US.
+          headers:
+            Cache-Control:
+              description: Always `no-store`, so nothing keeps the answer.
+              schema:
+                const: no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupLocated'
+        '401':
+          description: No login.
+        '404':
+          description: No such device, or not one of the signed-in person's.
+        '409':
+          description: >-
+            `not_at_step`: the setup isn't at `location`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+      x-examples: [setup_wizard.json]
+  /device/{device_id}/setup/api/location/near:
+    post:
+      operationId: setupPostcodesNear
+      summary: The postcodes nearest the phone, for the owner to pick the touchscreen's from.
+      description: >-
+        The UK postcodes or US ZIP codes nearest the position the phone found for itself, exactly as nearPostcodes
+        answers them: nearest first, or in the US the ZIP code the position lies in first. The wizard offers the first
+        as its best guess and the rest as a grid. None when none is near or the lookup can't be asked, and the owner
+        types theirs instead. A POST, so the position is never part of an address; neither it nor the answer is kept
+        or logged.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/$defs/NearPostcodesRequest'
+      responses:
+        '200':
+          description: The postcodes near the phone, possibly none.
+          headers:
+            Cache-Control:
+              description: Always `no-store`, so nothing keeps the answer.
+              schema:
+                const: no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items:
+                  $ref: '#/$defs/NearbyPostcode'
+        '400':
+          description: >-
+            A body that isn't an object, or a POST that isn't JSON (`Content-Type: application/json`) from the settings
+            site itself.
+        '401':
+          description: No login.
+        '404':
+          description: No such device, or not one of the signed-in person's.
+        '409':
+          description: >-
+            `not_at_step`: the setup isn't at `location`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+        '422':
+          description: >-
+            `no_position`: the latitude and longitude sent aren't a position.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+      x-examples: [setup_wizard.json, locate.json]
+  /device/{device_id}/setup/api/location/postcode:
+    post:
+      operationId: findSetupPostcode
+      summary: The stations and stops near the postcode picked or typed, or the postcode saved with none near.
+      description: >-
+        Finds the UK or Norwegian postcode or US ZIP code the owner picked or typed, as lookupPostcode answers it
+        (Postcode), and the stations and bus stops near it for them to tick, each as stopsNear answers a stop
+        (NearbyStopResult): the wizard draws them, in their lines' colours. With no stop near, there is nothing to
+        tick: the postcode is saved at once, as saveSetupLocation saves it, the step ends, and `saved` says what was
+        set.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/$defs/SetupPostcodeRequest'
+      responses:
+        '200':
+          description: The postcode and the stops near it, and what was saved with none near.
+          headers:
+            Cache-Control:
+              description: Always `no-store`, so nothing keeps the answer.
+              schema:
+                const: no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupPostcodeAnswer'
+        '400':
+          description: >-
+            A body that isn't a SetupPostcodeRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings
+            site itself.
+        '401':
+          description: No login.
+        '404':
+          description: No such device, or not one of the signed-in person's.
+        '409':
+          description: >-
+            `not_at_step`: the setup isn't at `location`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+        '422':
+          description: >-
+            `not_a_postcode`: not shaped like a postcode or ZIP code. `unknown`: shaped like one, but there
+            is none such. `unavailable`: the lookup can't be asked just now. Each with `us`, for what to
+            call it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+      x-examples: [setup_wizard.json, locate.json]
+  /device/{device_id}/setup/api/location/save:
+    post:
+      operationId: saveSetupLocation
+      summary: Save where the touchscreen is and the stops ticked, which ends the location step.
+      description: >-
+        Saves the postcode in the touchscreen's config, the town or city at its position as the weather's place (left
+        as it was with no position, or when none is found), and the stops ticked as the ones it shows departures
+        from. Answers what was set, for the wizard to say.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/$defs/SetupSaveRequest'
+      responses:
+        '200':
+          description: What was saved.
+          headers:
+            Cache-Control:
+              description: Always `no-store`, so nothing keeps the answer.
+              schema:
+                const: no-store
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupSaved'
+        '400':
+          description: >-
+            A body that isn't a SetupSaveRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings
+            site itself.
+        '401':
+          description: No login.
+        '404':
+          description: No such device, or not one of the signed-in person's.
+        '409':
+          description: >-
+            `not_at_step`: the setup isn't at `location`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+        '422':
+          description: >-
+            `not_a_postcode`: the postcode isn't one. `unavailable`: it couldn't be saved just now. Nothing
+            was saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/$defs/SetupError'
+      x-examples: [setup_wizard.json]
+  /device/{device_id}/setup/api/location/skip:
+    post:
+      operationId: skipSetupLocation
+      summary: Leave where the touchscreen is for later, which ends the location step.
+      description: >-
+        Ends the location step with nothing saved: the owner sets the place in the touchscreen's settings whenever
+        they like. At any other step it changes nothing, and is a 204 all the same.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/$defs/EmptyRequest'
+      responses:
+        '204':
+          description: Skipped.
+        '400':
+          description: >-
+            A body that isn't an EmptyRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings
+            site itself.
+        '401':
+          description: No login.
+        '404':
+          description: No such device, or not one of the signed-in person's.
+      x-examples: [setup_wizard.json]
   /soloist:
     get:
       operationId: saveSoloistKeyPage
@@ -4046,6 +4474,191 @@ $defs:
       finished:
         type: boolean
         description: Whether it has finished its setup; once true the step is `done` whatever else is reported.
+  EmptyRequest:
+    description: >-
+      The body of a POST that says nothing (retrySetupWizard, setupSpotifySignIn, skipSetupLocation): `{}`. Sent all
+      the same, as JSON, because the settings site takes a POST from its own pages only as JSON.
+    type: object
+    additionalProperties: false
+  SetupWizardStatus:
+    description: >-
+      How the phone wizard bundle for the release a touchscreen runs stands (getSetupWizard, retrySetupWizard).
+    type: object
+    additionalProperties: false
+    properties:
+      state:
+        type: string
+        enum:
+        - ready
+        - fetching
+        - failed
+        - none
+        description: >-
+          `ready`: unpacked, and the phone can go to `url`. `fetching`: being downloaded, checked and unpacked; ask
+          again. `failed`: the download or the check of its attestation failed, and retrySetupWizard tries again.
+          `none`: the server knows no release for the touchscreen (its pairing code carried no version, or not a
+          release's), so there is no bundle to fetch until it is updated and paired again.
+      url:
+        type: string
+        minLength: 1
+        description: >-
+          When `ready`, the wizard's address on the settings site for this touchscreen, as a path
+          (`/wizard/<release>/?device=<device id>`).
+    required:
+    - state
+  SetupSpotifyTarget:
+    description: Where the phone goes to sign in to Spotify at a setup's `spotify` step (setupSpotifySignIn).
+    type: object
+    additionalProperties: false
+    properties:
+      url:
+        type: [string, 'null']
+        minLength: 1
+        description: >-
+          The sign-in's address on the settings site, as a path (`/spotify/sign-in?id=<id>`, spotifySignInPage);
+          null while there is nowhere to go yet.
+    required:
+    - url
+  SetupSoloistKeyRequest:
+    description: >-
+      What saveSetupSoloistKey takes: the Soloist API key the touchscreen's first person pasted.
+    type: object
+    additionalProperties: false
+    properties:
+      api_key:
+        type: string
+        description: >-
+          The key as pasted; the server trims it. An empty one, or one longer than 512 characters, is refused as
+          `invalid` (SetupError), not as a malformed body.
+    required:
+    - api_key
+  SetupLocated:
+    description: Whether a touchscreen being set up seems to be in the US (getSetupLocation).
+    type: object
+    additionalProperties: false
+    properties:
+      us:
+        type: boolean
+        description: True where a postcode is a ZIP code.
+    required:
+    - us
+  SetupPostcodeRequest:
+    description: >-
+      What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed.
+    type: object
+    additionalProperties: false
+    properties:
+      postcode:
+        type: string
+        description: >-
+          As picked or typed, in any spacing or case. One that isn't a postcode is refused as `not_a_postcode`
+          (SetupError), not as a malformed body.
+    required:
+    - postcode
+  SetupSaved:
+    description: What a setup's location step set (saveSetupLocation, SetupPostcodeAnswer), for the wizard to say.
+    type: object
+    additionalProperties: false
+    properties:
+      postcode:
+        type: string
+        minLength: 1
+        description: The postcode as saved, in its canonical form.
+      place:
+        type: [string, 'null']
+        description: >-
+          The town or city the weather is now for; null when it stayed as it was (no position, or none found there).
+      stop_count:
+        type: integer
+        minimum: 0
+        description: How many stops were saved.
+    required:
+    - postcode
+    - place
+    - stop_count
+  SetupPostcodeAnswer:
+    description: >-
+      What findSetupPostcode answers: the postcode found, and the stops near it to offer. With none near, the
+      postcode was saved at once and `saved` says what was set; otherwise `saved` is null.
+    type: object
+    additionalProperties: false
+    properties:
+      postcode:
+        $ref: '#/$defs/Postcode'
+      stations:
+        type: array
+        maxItems: 5
+        items:
+          $ref: '#/$defs/NearbyStopResult'
+        description: >-
+          The stations near it, nearest first: the Tube's, New York's subway's or LA Metro Rail's (`mode` tube,
+          subway or metro).
+      bus_stops:
+        type: array
+        maxItems: 5
+        items:
+          $ref: '#/$defs/NearbyStopResult'
+        description: The other stops near it, nearest first, which the wizard lists as bus stops.
+      saved:
+        anyOf:
+        - $ref: '#/$defs/SetupSaved'
+        - type: 'null'
+    required:
+    - postcode
+    - stations
+    - bus_stops
+    - saved
+  SetupSaveRequest:
+    description: >-
+      What saveSetupLocation takes: the postcode findSetupPostcode found, its position, and the stops ticked.
+    type: object
+    additionalProperties: false
+    properties:
+      postcode:
+        type: string
+        description: As findSetupPostcode answered it (Postcode's `postcode`).
+      latitude:
+        type: [number, 'null']
+        description: >-
+          The postcode's position, for the weather's place. Left out, null or not a position, the postcode is saved
+          and the weather's place stays as it was.
+      longitude:
+        type: [number, 'null']
+      stops:
+        type: array
+        maxItems: 10
+        items:
+          $ref: '#/$defs/DepartureStop'
+        description: >-
+          The stations and bus stops ticked, each the `value` of its result (NearbyStopResult), in the config's own
+          shape. With none, the touchscreen's stops stay as they were.
+    required:
+    - postcode
+  SetupError:
+    description: >-
+      Why one of the phone wizard's calls was refused (a 409 or 422 of the /device/{device_id}/setup/api routes), as
+      a code the wizard words itself.
+    type: object
+    additionalProperties: false
+    properties:
+      error:
+        type: string
+        enum:
+        - not_at_step
+        - invalid
+        - spent
+        - no_position
+        - not_a_postcode
+        - unknown
+        - unavailable
+        description: >-
+          `not_at_step`: the setup isn't at the call's step, and getSetup says where it is. The others are each
+          explained with the route that answers them.
+      us:
+        type: boolean
+        description: With findSetupPostcode's errors, whether what was typed is shaped like a US ZIP code.
+    required:
+    - error
   DeviceAccount:
     description: >-
       The account that owns a device, as the device is told of it (getAccount): which of the services a device shows

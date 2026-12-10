@@ -708,6 +708,191 @@ export function deviceSettingsPageUrl(
 }
 
 /**
+ * Whether the phone wizard for a touchscreen's release is there to open.
+ *
+ * `GET /device/{device_id}/setup/wizard`.
+ */
+export function getSetupWizard(
+  client: Client,
+  path: operations["getSetupWizard"]["parameters"]["path"],
+  options: RequestOptions = {},
+): Promise<Result<operations["getSetupWizard"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, {
+    ...options,
+    method: "GET",
+    path: `/device/${encodeURIComponent(path.device_id)}/setup/wizard`,
+    secret: false,
+    json: true,
+  });
+}
+
+/**
+ * Fetch a touchscreen's phone wizard again after it failed.
+ *
+ * `POST /device/{device_id}/setup/wizard`.
+ */
+export function retrySetupWizard(
+  client: Client,
+  path: operations["retrySetupWizard"]["parameters"]["path"],
+  body: operations["retrySetupWizard"]["requestBody"]["content"]["application/json"],
+  options: RequestOptions = {},
+): Promise<Result<operations["retrySetupWizard"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, {
+    ...options,
+    method: "POST",
+    path: `/device/${encodeURIComponent(path.device_id)}/setup/wizard`,
+    body,
+    secret: false,
+    json: true,
+  });
+}
+
+/**
+ * Where the phone goes to sign the touchscreen's first person in to Spotify.
+ *
+ * `POST /device/{device_id}/setup/api/spotify`.
+ */
+export function setupSpotifySignIn(
+  client: Client,
+  path: operations["setupSpotifySignIn"]["parameters"]["path"],
+  body: operations["setupSpotifySignIn"]["requestBody"]["content"]["application/json"],
+  options: RequestOptions = {},
+): Promise<Result<operations["setupSpotifySignIn"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, {
+    ...options,
+    method: "POST",
+    path: `/device/${encodeURIComponent(path.device_id)}/setup/api/spotify`,
+    body,
+    secret: false,
+    json: true,
+  });
+}
+
+/**
+ * Save the Soloist API key the touchscreen's first person pasted on the phone.
+ *
+ * `POST /device/{device_id}/setup/api/soloist-key`.
+ */
+export function saveSetupSoloistKey(
+  client: Client,
+  path: operations["saveSetupSoloistKey"]["parameters"]["path"],
+  body: operations["saveSetupSoloistKey"]["requestBody"]["content"]["application/json"],
+  options: RequestOptions = {},
+): Promise<Result<undefined>> {
+  return request(client, {
+    ...options,
+    method: "POST",
+    path: `/device/${encodeURIComponent(path.device_id)}/setup/api/soloist-key`,
+    body,
+    secret: false,
+    json: false,
+  });
+}
+
+/**
+ * What the location step calls a postcode where the touchscreen seems to be.
+ *
+ * `GET /device/{device_id}/setup/api/location`.
+ */
+export function getSetupLocation(
+  client: Client,
+  path: operations["getSetupLocation"]["parameters"]["path"],
+  options: RequestOptions = {},
+): Promise<Result<operations["getSetupLocation"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, {
+    ...options,
+    method: "GET",
+    path: `/device/${encodeURIComponent(path.device_id)}/setup/api/location`,
+    secret: false,
+    json: true,
+  });
+}
+
+/**
+ * The postcodes nearest the phone, for the owner to pick the touchscreen's from.
+ *
+ * `POST /device/{device_id}/setup/api/location/near`.
+ */
+export function setupPostcodesNear(
+  client: Client,
+  path: operations["setupPostcodesNear"]["parameters"]["path"],
+  body: operations["setupPostcodesNear"]["requestBody"]["content"]["application/json"],
+  options: RequestOptions = {},
+): Promise<Result<operations["setupPostcodesNear"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, {
+    ...options,
+    method: "POST",
+    path: `/device/${encodeURIComponent(path.device_id)}/setup/api/location/near`,
+    body,
+    secret: false,
+    json: true,
+  });
+}
+
+/**
+ * The stations and stops near the postcode picked or typed, or the postcode saved with none near.
+ *
+ * `POST /device/{device_id}/setup/api/location/postcode`.
+ */
+export function findSetupPostcode(
+  client: Client,
+  path: operations["findSetupPostcode"]["parameters"]["path"],
+  body: operations["findSetupPostcode"]["requestBody"]["content"]["application/json"],
+  options: RequestOptions = {},
+): Promise<Result<operations["findSetupPostcode"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, {
+    ...options,
+    method: "POST",
+    path: `/device/${encodeURIComponent(path.device_id)}/setup/api/location/postcode`,
+    body,
+    secret: false,
+    json: true,
+  });
+}
+
+/**
+ * Save where the touchscreen is and the stops ticked, which ends the location step.
+ *
+ * `POST /device/{device_id}/setup/api/location/save`.
+ */
+export function saveSetupLocation(
+  client: Client,
+  path: operations["saveSetupLocation"]["parameters"]["path"],
+  body: operations["saveSetupLocation"]["requestBody"]["content"]["application/json"],
+  options: RequestOptions = {},
+): Promise<Result<operations["saveSetupLocation"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, {
+    ...options,
+    method: "POST",
+    path: `/device/${encodeURIComponent(path.device_id)}/setup/api/location/save`,
+    body,
+    secret: false,
+    json: true,
+  });
+}
+
+/**
+ * Leave where the touchscreen is for later, which ends the location step.
+ *
+ * `POST /device/{device_id}/setup/api/location/skip`.
+ */
+export function skipSetupLocation(
+  client: Client,
+  path: operations["skipSetupLocation"]["parameters"]["path"],
+  body: operations["skipSetupLocation"]["requestBody"]["content"]["application/json"],
+  options: RequestOptions = {},
+): Promise<Result<undefined>> {
+  return request(client, {
+    ...options,
+    method: "POST",
+    path: `/device/${encodeURIComponent(path.device_id)}/setup/api/location/skip`,
+    body,
+    secret: false,
+    json: false,
+  });
+}
+
+/**
  * The page where a person pastes their Spotify Soloist API key for a touchscreen.
  *
  * The address of the page `GET /soloist`, to send a browser to.

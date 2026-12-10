@@ -103,6 +103,15 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `DELETE /api/devices/clips/{id}` | | 204 | take a clip out of the touchscreen's inbox; the server tidies it out of Matrix itself |
 | `GET /register` (and `POST`) | `TouchscreenRegistration` | a page, or a 303 to `return_to` | on the settings site, behind the login: registers a touchscreen from its secret's hash and makes the person signed in its owner, then sends it back to its app with `device_id` |
 | `GET /device/{device_id}` | `embed=1` (optional) | a page, or 404 | on the settings site, behind the login: a device's settings for its owner; with `embed=1`, without the site around it, for a frame in the device's own settings (a touchscreen's Settings tab) |
+| `GET /device/{device_id}/setup/wizard` | | `SetupWizardStatus` | on the settings site, behind the login: whether the-max-mix's phone wizard for the release a touchscreen runs is unpacked and where (`ready` with its `url`), being fetched, `failed`, or `none` to fetch; asking starts the fetch |
+| `POST /device/{device_id}/setup/wizard` | `EmptyRequest` | `SetupWizardStatus` | fetch a bundle again after it `failed` |
+| `POST /device/{device_id}/setup/api/spotify` | `EmptyRequest` | `SetupSpotifyTarget`; 409 `SetupError` | the phone wizard, at the `spotify` step: the Spotify sign-in's address to send the phone to, or null while there is nowhere to go yet |
+| `POST /device/{device_id}/setup/api/soloist-key` | `SetupSoloistKeyRequest` | 204; 409, 422 `SetupError` | the phone wizard: save the Soloist API key the first person pasted, against the code the touchscreen last asked for |
+| `GET /device/{device_id}/setup/api/location` | | `SetupLocated`; 409 `SetupError` | the phone wizard, at the `location` step: whether the touchscreen seems to be in the US, where a postcode is a ZIP code |
+| `POST /device/{device_id}/setup/api/location/near` | `NearPostcodesRequest` | `NearbyPostcode[]` (at most 10); 409, 422 `SetupError` | the phone wizard: the postcodes nearest the phone, as `POST /api/postcodes/near` answers them, possibly none |
+| `POST /device/{device_id}/setup/api/location/postcode` | `SetupPostcodeRequest` | `SetupPostcodeAnswer`; 409, 422 `SetupError` | the phone wizard: the postcode picked or typed (`Postcode`) and the stations and bus stops near it to tick (`NearbyStopResult` each); with none near, the postcode saved at once (`saved`) |
+| `POST /device/{device_id}/setup/api/location/save` | `SetupSaveRequest` | `SetupSaved`; 409, 422 `SetupError` | the phone wizard: save the postcode, the weather's place at it and the stops ticked (`DepartureStop` each), which ends the step |
+| `POST /device/{device_id}/setup/api/location/skip` | `EmptyRequest` | 204 | the phone wizard: leave where the touchscreen is for later, which ends the step |
 | `GET /soloist` | `code` | a page | on the settings site, with no login: where a person pastes their Spotify Soloist API key for the touchscreen and person the code names |
 | `GET /spotify/sign-in` | `id` | a redirect to Spotify, or a page | on the settings site, with no login: where the phone that scanned a touchscreen's Spotify sign-in starts |
 | `GET /spotify/sign-in/callback` | `state`, `code` or `error` | a page | on the settings site, with no login: Spotify's redirect address for those sign-ins, which keeps Spotify's answer for the touchscreen |
@@ -110,11 +119,15 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `GET /api/admin/devices` | | `AdminDevices` | for an admin: every touchscreen, paired or not (one that registered itself and no one has paired too), with its name if any, when it was last seen if the server knows, and its update channel |
 | `PUT /api/admin/devices/{device_id}/update-channel` | `UpdateChannelChange` | `AdminTouchscreen`; 400, 401, 403, 404, 409 | for an admin: move a touchscreen to the `stable` or `beta` update channel (`UpdateChannel`), which its config's `update_channel` answers from then on, for its updater; every touchscreen starts on `stable` |
 
-All but the registrations, the backgrounds and the admin routes take the device's secret as `Authorization: Bearer <secret>`
+All but the registrations, the backgrounds, the admin routes and the phone wizard's take the device's secret as `Authorization: Bearer <secret>`
 (`securitySchemes.deviceSecret`);
 `/register` takes the person's login instead, on the settings site rather than the devices' API.
 The admin routes (`/api/admin/...`) take the login of a person the server counts as an admin, on the settings site; anyone
 else signed in is a 403.
+The phone wizard's routes (`/device/{device_id}/setup/...`) take the login of the touchscreen's owner, on the settings
+site, where the-max-mix's wizard bundle is served and calls them same-origin; their POSTs are JSON from that site only.
+They are here, unlike a page's own form posts, because the page that calls them is another repository's, and several
+releases of it call one server at once: change them additively.
 The config and search routes also work on the settings site with the person's login instead of a secret, the config
 ones for the device their `device_id` query names. Both searches answer the same result shape (`SearchResult`: `id`,
 `name`, `subtitle`, `indent`) with a `value` that is what picking it saves, in the config's own shape.
