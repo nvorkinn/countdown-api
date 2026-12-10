@@ -1449,55 +1449,11 @@
         "x-examples": ["touchscreen.json"]
       }
     },
-    "/api/devices/soloist/codes": {
-      "post": {
-        "operationId": "createSoloistKeyCode",
-        "summary": "A code one of the touchscreen's people saves their Spotify Soloist API key with.",
-        "description": "Spotify Soloist runs on a touchscreen's Pi and takes an API key at every start. A key is its person's own (each makes theirs in their Spotify for Developers dashboard, and it isn't shared), and a touchscreen has several people on it, so the server keeps a key per person for each touchscreen. The touchscreen names its people itself (SoloistPerson). To get someone's key saved, it asks for a code for them here and shows it as a link to the settings site's page (saveSoloistKeyPage), which they open on their phone and paste their key into, with no login: the code is what says which touchscreen and which person the key is for. It is long and random, lasts ten minutes and works once; a new one for the same person replaces theirs that wasn't used. The touchscreen sees the key has been saved in listSoloistKeys.",
-        "security": [
-          {
-            "deviceSecret": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/$defs/SoloistKeyCodeRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "The code.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/$defs/SoloistKeyCode"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "No person, or one that isn't a SoloistPerson."
-          },
-          "401": {
-            "description": "A missing or unknown secret."
-          },
-          "409": {
-            "description": "The device isn't paired yet, or isn't a touchscreen."
-          }
-        },
-        "x-examples": ["touchscreen.json"]
-      }
-    },
-    "/api/devices/soloist/keys": {
+    "/api/devices/soloist": {
       "get": {
-        "operationId": "listSoloistKeys",
-        "summary": "Which of the touchscreen's people have a Spotify Soloist API key saved.",
-        "description": "The people the server has a key for on this touchscreen (SoloistKeys), and never a key: for the touchscreen to see that a code it showed has been used, and to tell someone who still has to save theirs.",
+        "operationId": "getSoloistKeyStatus",
+        "summary": "Whether the touchscreen has a Spotify Soloist API key saved.",
+        "description": "Spotify Soloist runs on a touchscreen's Pi and takes an API key at every start. A touchscreen has one key, its owner's, which they paste on their phone in the setup wizard (saveSetupSoloistKey). This says whether there is one (SoloistKeyStatus), and never the key: for the touchscreen's page to skip asking for one when it adds someone to Spotify.",
         "security": [
           {
             "deviceSecret": []
@@ -1505,11 +1461,11 @@
         ],
         "responses": {
           "200": {
-            "description": "The people with a key saved.",
+            "description": "Whether a key is saved.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/$defs/SoloistKeys"
+                  "$ref": "#/$defs/SoloistKeyStatus"
                 }
               }
             }
@@ -1524,58 +1480,14 @@
         "x-examples": ["touchscreen.json"]
       }
     },
-    "/api/devices/soloist/keys/{person}": {
-      "delete": {
-        "operationId": "deleteSoloistKey",
-        "summary": "Forget one of the touchscreen's people's Spotify Soloist API key.",
-        "description": "Deletes the key saved for the person on this touchscreen, and any code of theirs not yet used, as when the touchscreen removes them from its own list. Answered the same whether or not they had one. The key itself stays good until its person revokes it in their Spotify for Developers dashboard.",
-        "security": [
-          {
-            "deviceSecret": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "person",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/$defs/SoloistPerson"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "The touchscreen has no key for them (any more)."
-          },
-          "401": {
-            "description": "A missing or unknown secret."
-          },
-          "409": {
-            "description": "The device isn't paired yet, or isn't a touchscreen."
-          }
-        }
-      }
-    },
     "/api/devices/soloist/key": {
       "get": {
         "operationId": "getSoloistKey",
-        "summary": "The Spotify Soloist API key of one of the touchscreen's people.",
-        "description": "The key saved for `person` on this touchscreen (createSoloistKeyCode), which it starts its Soloist daemon with for them. It is the one route that answers a saved key rather than whether there is one (listSoloistKeys), and a touchscreen is only ever answered keys that were saved for it. Ask for it at each start and keep it in memory only; the answer is `Cache-Control: no-store`, and it is never answered to a web page on another origin (no CORS headers), so the touchscreen's own service asks for it, not its page. A touchscreen that's unpaired or changes hands loses every key saved for it.",
+        "summary": "The touchscreen's Spotify Soloist API key.",
+        "description": "The key saved for this touchscreen (saveSetupSoloistKey), which it starts its Soloist daemon with, for each of its people. It is the one route that answers the key rather than whether there is one (getSoloistKeyStatus), and a touchscreen is only ever answered the key saved for it. Ask for it at each start and keep it in memory only; the answer is `Cache-Control: no-store`, and it is never answered to a web page on another origin (no CORS headers), so the touchscreen's own service asks for it, not its page. A touchscreen that's unpaired or changes hands loses its key.",
         "security": [
           {
             "deviceSecret": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "person",
-            "in": "query",
-            "required": true,
-            "description": "Whose key, as the touchscreen named them when it asked for their code.",
-            "schema": {
-              "$ref": "#/$defs/SoloistPerson"
-            }
           }
         ],
         "responses": {
@@ -1598,14 +1510,11 @@
               }
             }
           },
-          "400": {
-            "description": "No `person`."
-          },
           "401": {
             "description": "A missing or unknown secret."
           },
           "404": {
-            "description": "The touchscreen has no key saved for them."
+            "description": "The touchscreen has no key saved."
           },
           "409": {
             "description": "The device isn't paired yet, or isn't a touchscreen."
@@ -1752,7 +1661,7 @@
       "get": {
         "operationId": "getSetup",
         "summary": "Where a touchscreen's setup stands, for it and its owner's phone alike.",
-        "description": "A new touchscreen is set up on two screens at once: its own, and its owner's phone, which the one code it shows takes through the settings site's pages. Both ask here which step the setup is at (SetupStatus) every couple of seconds, so they always show the same one. The server works the step out from what it knows itself (the touchscreen has an owner, someone has a Soloist key code or a key, the owner has said where it is) and from what only the touchscreen knows and reports (reportSetup). A touchscreen takes part by reporting, which it does first when it registers; one that never has is answered a 404, and is set up as before. The settings site (APP_HOST) reads it too, with the person's login instead of a secret, for the touchscreen its `device_id` names.",
+        "description": "A new touchscreen is set up on two screens at once: its own, and its owner's phone, which the one code it shows takes through the settings site's pages. Both ask here which step the setup is at (SetupStatus) every couple of seconds, so they always show the same one. The server works the step out from what it knows itself (the touchscreen has an owner and a Soloist key, the owner has said where it is) and from what only the touchscreen knows and reports (reportSetup). A touchscreen takes part by reporting, which it does first when it registers; one that never has is answered a 404, and is set up as before. The settings site (APP_HOST) reads it too, with the person's login instead of a secret, for the touchscreen its `device_id` names.",
         "security": [
           {
             "deviceSecret": []
@@ -1798,7 +1707,7 @@
       "put": {
         "operationId": "reportSetup",
         "summary": "What a touchscreen tells the server of its own setup.",
-        "description": "What only the touchscreen knows of its setup (SetupReport): the PKCE challenge for its first person's Spotify sign-in, the name its Soloist goes by in Spotify and whether it has signed in, whether its owner's phone is paired over Bluetooth, and that it has finished. Each field sent replaces what was reported before, and one left out stays as it was, so an empty report only says the touchscreen takes part. It reports first before it is paired, as soon as it has registered, so that the server can send its owner's phone on to Spotify the moment the touchscreen is theirs (spotifySignInPage), without waiting for the touchscreen to ask. Answers the setup as it then stands, as getSetup does.",
+        "description": "What only the touchscreen knows of its setup (SetupReport): the PKCE challenge for its first person's Spotify sign-in and whether that is done, the name its Soloist goes by in Spotify and whether it has signed in, whether its owner's phone is paired over Bluetooth, and that it has finished. Each field sent replaces what was reported before, and one left out stays as it was, so an empty report only says the touchscreen takes part. It reports first before it is paired, as soon as it has registered, so that the server can send its owner's phone on to Spotify the moment the touchscreen is theirs (spotifySignInPage), without waiting for the touchscreen to ask. Answers the setup as it then stands, as getSetup does.",
         "security": [
           {
             "deviceSecret": []
@@ -2713,6 +2622,41 @@
         }
       }
     },
+    "/device/{device_id}/soloist-key": {
+      "get": {
+        "operationId": "soloistKeyPage",
+        "summary": "Where the owner's phone gives a set-up touchscreen that has no Soloist key a new one.",
+        "description": "On the settings site, with the owner's login: the address a touchscreen shows as a code to scan when it has no Soloist API key after its setup (getSoloistKeyStatus), as when it adds someone to Spotify. It sends the phone on to the phone wizard of the release the touchscreen runs at its key step alone (`/wizard/<release>/?device=<id>&step=soloist_key`), which saves the key with saveSetupSoloistKey, or shows the page that waits for that wizard as the setup does. A touchscreen that has a key is told so.",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/$defs/DeviceId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page that waits for the wizard, or says the touchscreen already has a key.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "303": {
+            "description": "On to the phone wizard's key step."
+          },
+          "404": {
+            "description": "No such device, or not one of the signed-in person's."
+          }
+        }
+      }
+    },
     "/device/{device_id}/setup/wizard": {
       "get": {
         "operationId": "getSetupWizard",
@@ -2885,8 +2829,8 @@
     "/device/{device_id}/setup/api/soloist-key": {
       "post": {
         "operationId": "saveSetupSoloistKey",
-        "summary": "Save the Soloist API key the touchscreen's first person pasted on the phone.",
-        "description": "Saves the key against the code the touchscreen last asked for (createSoloistKeyCode), which the phone never sees, as saveSoloistKeyPage's form does for a person added later. The key is never answered back nor logged. The step moves on once it is saved, which getSetup then says.",
+        "summary": "Save the touchscreen's Soloist API key, which its owner pasted on the phone.",
+        "description": "Saves the touchscreen's one key, over any it had. The key is never answered back nor logged. At the `soloist_key` step the step moves on once it is saved, which getSetup then says; after the setup it is how the owner gives a touchscreen that has no key (getSoloistKeyStatus) a new one, from the wizard's key step alone.",
         "parameters": [
           {
             "name": "device_id",
@@ -2920,18 +2864,8 @@
           "404": {
             "description": "No such device, or not one of the signed-in person's."
           },
-          "409": {
-            "description": "`spent`: the touchscreen has no code open (it lapsed, or was used), so it has to ask for a new one.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/$defs/SetupError"
-                }
-              }
-            }
-          },
           "422": {
-            "description": "`invalid`: an empty key, or one longer than 512 characters. The code is still open.",
+            "description": "`invalid`: an empty key, or one longer than 512 characters.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3277,36 +3211,6 @@
           }
         },
         "x-examples": ["setup_wizard.json"]
-      }
-    },
-    "/soloist": {
-      "get": {
-        "operationId": "saveSoloistKeyPage",
-        "summary": "The page where a person pastes their Spotify Soloist API key for a touchscreen.",
-        "description": "On the settings site, with no login: the page a touchscreen's code (createSoloistKeyCode) opens on a person's phone. It says where they make their key and has a field to paste it into; saving it, a post from the page itself, stores it for the touchscreen and person the code names and uses the code up. The key is never shown again. A code that has lapsed or been used is said so on the page. The page's own form posts are the page's.",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "$ref": "#/$defs/SoloistKeyCodeValue"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The page.",
-            "content": {
-              "text/html": {
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "x-examples": ["touchscreen.json"]
       }
     },
     "/spotify/sign-in": {
@@ -4923,60 +4827,20 @@
       },
       "required": ["access_token", "token_type", "expires_in", "scope"]
     },
-    "SoloistPerson": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 128,
-      "pattern": "^[^\\s/]+$",
-      "description": "One of a touchscreen's people, as the touchscreen names them: any name of its own that stays the same (it uses their Spotify id). The server only keeps keys by it, and never reads anything into it."
-    },
-    "SoloistKeyCodeValue": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{32}$",
-      "description": "A code to save a Soloist API key with, 32 hex digits. Opened as a link, never typed."
-    },
-    "SoloistKeyCodeRequest": {
-      "description": "What createSoloistKeyCode takes, the person the code is for.",
+    "SoloistKeyStatus": {
+      "description": "Whether a touchscreen has a Soloist API key saved (getSoloistKeyStatus); never the key.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "person": {
-          "$ref": "#/$defs/SoloistPerson"
+        "saved": {
+          "type": "boolean",
+          "description": "Whether a key is saved."
         }
       },
-      "required": ["person"]
-    },
-    "SoloistKeyCode": {
-      "description": "A code a person saves their Soloist API key with (createSoloistKeyCode), and how long it lasts.",
-      "type": "object",
-      "properties": {
-        "code": {
-          "$ref": "#/$defs/SoloistKeyCodeValue"
-        },
-        "expires_in": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Seconds until it lapses, counted from the answer."
-        }
-      },
-      "required": ["code", "expires_in"]
-    },
-    "SoloistKeys": {
-      "description": "Which of a touchscreen's people have a Soloist API key saved (listSoloistKeys); never the keys.",
-      "type": "object",
-      "properties": {
-        "people": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/SoloistPerson"
-          },
-          "description": "The people with a key saved, in no particular order."
-        }
-      },
-      "required": ["people"]
+      "required": ["saved"]
     },
     "SoloistApiKey": {
-      "description": "A Spotify Soloist API key (getSoloistKey): its person's own, as they saved it for the touchscreen. A secret, which a touchscreen passes to its Soloist daemon and neither stores nor logs.",
+      "description": "A Spotify Soloist API key (getSoloistKey): the touchscreen's one key, its owner's, as they saved it. A secret, which a touchscreen passes to its Soloist daemon and neither stores nor logs.",
       "type": "object",
       "properties": {
         "api_key": {
@@ -5078,7 +4942,7 @@
     "SetupStep": {
       "type": "string",
       "enum": ["account", "spotify", "soloist_key", "soloist_sign_in", "location", "presence", "done"],
-      "description": "A step of a touchscreen's setup, in the order they come. `account`: its owner signs in on their phone and makes it theirs, from the code it shows. `spotify`: its first person signs in to Spotify on the phone. `soloist_key`: they paste their Soloist API key on the phone. `soloist_sign_in`: they pick the touchscreen in their Spotify app, which signs its Soloist in. `location`: the owner says on the phone where it is (its postcode, weather place and stops), or skips that. `presence`: the touchscreen pairs with the phone over Bluetooth. `done`: the touchscreen has finished."
+      "description": "A step of a touchscreen's setup, in the order they come. `account`: its owner signs in on their phone and makes it theirs, from the code it shows. `spotify`: its first person signs in to Spotify on the phone, until the touchscreen reports it has the sign-in (SetupReport's `spotify_signed_in`). `soloist_key`: the owner pastes the touchscreen's one Soloist API key on the phone, skipped when it already has one. `soloist_sign_in`: they pick the touchscreen in their Spotify app, which signs its Soloist in. `location`: the owner says on the phone where it is (its postcode, weather place and stops), or skips that. `presence`: the touchscreen pairs with the phone over Bluetooth. `done`: the touchscreen has finished."
     },
     "SetupStatus": {
       "description": "Where a touchscreen's setup stands (getSetup, reportSetup): the step both it and its owner's phone show.",
@@ -5110,6 +4974,10 @@
         "spotify": {
           "$ref": "#/$defs/SpotifySignInRequest",
           "description": "What its first person's Spotify sign-in asks for, with the challenge of a PKCE verifier the touchscreen keeps until that sign-in is done. The server makes the sign-in from it when the phone gets there."
+        },
+        "spotify_signed_in": {
+          "type": "boolean",
+          "description": "Whether its first person's Spotify sign-in is done: it has taken Spotify's code and exchanged it, which ends the `spotify` step."
         },
         "soloist_device": {
           "type": "string",
@@ -5168,7 +5036,7 @@
       "required": ["url"]
     },
     "SetupSoloistKeyRequest": {
-      "description": "What saveSetupSoloistKey takes: the Soloist API key the touchscreen's first person pasted.",
+      "description": "What saveSetupSoloistKey takes: the touchscreen's Soloist API key, as its owner pasted it.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -5296,7 +5164,7 @@
       "properties": {
         "error": {
           "type": "string",
-          "enum": ["not_at_step", "invalid", "spent", "no_position", "not_a_postcode", "unknown", "unavailable"],
+          "enum": ["not_at_step", "invalid", "no_position", "not_a_postcode", "unknown", "unavailable"],
           "description": "`not_at_step`: the setup isn't at the call's step, and getSetup says where it is. The others are each explained with the route that answers them."
         },
         "us": {
