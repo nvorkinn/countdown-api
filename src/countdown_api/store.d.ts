@@ -935,7 +935,7 @@ export interface paths {
     };
     /**
      * Where a phone that scanned a touchscreen's Spotify sign-in code starts.
-     * @description On the settings site, with no login: the address a touchscreen's code to scan opens (createSpotifySignIn). It sends the phone on to Spotify's own sign-in (a redirect), with the touchscreen's client id, challenge and scopes, the sign-in's id as the state, and the callback page as the redirect address. A sign-in that has lapsed or answered is said so on the page instead.
+     * @description On the settings site, with no login: the address a touchscreen's code to scan opens (createSpotifySignIn). It sends the phone on to Spotify's own sign-in (a redirect), with the touchscreen's client id, challenge and scopes, the sign-in's id as the state, and the callback page as the redirect address; for someone new (SpotifySignInRequest's someone_new), by way of Spotify's sign-out, so Spotify asks who is signing in. A sign-in that has lapsed or answered is said so on the page instead.
      */
     get: operations["spotifySignInPage"];
     put?: never;
@@ -1712,6 +1712,8 @@ export interface components {
       code_challenge: string;
       /** @description The scopes it asks for, space-separated. */
       scope: string;
+      /** @description Whether someone new to the touchscreen is signing in. The phone is then signed out of Spotify on its way there, so Spotify asks who is signing in, rather than letting whoever its browser last signed in as straight through. Left out for someone the touchscreen already has, who is let through as before. */
+      someone_new?: boolean;
     };
     /** @description A touchscreen's Spotify sign-in (createSpotifySignIn), to show as a code to scan. */
     SpotifySignIn: {
