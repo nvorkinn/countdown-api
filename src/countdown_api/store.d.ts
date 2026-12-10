@@ -1712,11 +1712,8 @@ export interface components {
       code_challenge: string;
       /** @description The scopes it asks for, space-separated. */
       scope: string;
-      /**
-       * @description Whether someone new to the touchscreen is signing in. The phone is then signed out of Spotify on its way there, so Spotify asks who is signing in, rather than letting whoever its browser last signed in as straight through. Left out for someone the touchscreen already has, who is let through as before.
-       * @default false
-       */
-      someone_new: boolean;
+      /** @description Whether someone new to the touchscreen is signing in. The phone is then signed out of Spotify on its way there, so Spotify asks who is signing in, rather than letting whoever its browser last signed in as straight through. Left out for someone the touchscreen already has, who is let through as before. */
+      someone_new?: boolean;
     };
     /** @description A touchscreen's Spotify sign-in (createSpotifySignIn), to show as a code to scan. */
     SpotifySignIn: {

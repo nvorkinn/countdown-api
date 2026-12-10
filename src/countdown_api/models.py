@@ -2003,8 +2003,8 @@ class SpotifySignInRequest(BaseModel):
     scope: Annotated[str, Field(max_length=1024, pattern="^[a-z-]+( [a-z-]+)*$")] = Field(
         description="The scopes it asks for, space-separated.",
     )
-    someone_new: bool = Field(
-        default=False,
+    someone_new: bool | None = Field(
+        default=None,
         description=(
             "Whether someone new to the touchscreen is signing in. The phone is then signed out of Spotify on its way "
             "there, so Spotify asks who is signing in, rather than letting whoever its browser last signed in as "
