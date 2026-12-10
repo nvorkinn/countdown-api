@@ -2618,8 +2618,9 @@ paths:
       description: >-
         On the settings site, with no login: the address a touchscreen's code to scan opens (createSpotifySignIn). It
         sends the phone on to Spotify's own sign-in (a redirect), with the touchscreen's client id, challenge and
-        scopes, the sign-in's id as the state, and the callback page as the redirect address. A sign-in that has
-        lapsed or answered is said so on the page instead.
+        scopes, the sign-in's id as the state, and the callback page as the redirect address; for someone new
+        (SpotifySignInRequest's someone_new), by way of Spotify's sign-out, so Spotify asks who is signing in. A
+        sign-in that has lapsed or answered is said so on the page instead.
       parameters:
       - name: id
         in: query
@@ -4259,6 +4260,13 @@ $defs:
         pattern: ^[a-z-]+( [a-z-]+)*$
         maxLength: 1024
         description: The scopes it asks for, space-separated.
+      someone_new:
+        type: boolean
+        default: false
+        description: >-
+          Whether someone new to the touchscreen is signing in. The phone is then signed out of Spotify on its way
+          there, so Spotify asks who is signing in, rather than letting whoever its browser last signed in as straight
+          through. Left out for someone the touchscreen already has, who is let through as before.
     required:
     - client_id
     - code_challenge
