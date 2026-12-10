@@ -23,7 +23,9 @@ build-backend = "uv_build"
 openapi-codegen = { git = "https://github.com/nvorkinn/openapi-codegen", tag = "v2.4.0" }
 
 [dependency-groups]
-# pytest and jsonschema for the contract's own tests (tests/), which check every example against the schemas.
+# pytest, jsonschema and pyicumessageformat for the contract's own tests (tests/): jsonschema checks every example
+# against the schemas, and pyicumessageformat parses the ICU messages to check each asks the same of its caller in
+# every language.
 dev = [
     "jsonschema>=4.25",
     "openapi-codegen[yaml]",

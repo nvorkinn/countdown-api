@@ -286,18 +286,17 @@ Edit `store.yaml` (and `lua/`), then regenerate the committed `src/countdown_api
 
 [`generate.py`](generate.py) writes `models.py` with
 [openapi-codegen](https://github.com/nvorkinn/openapi-codegen) (a release of it, whose hash `uv.lock` records), handed
-the contract's schemas as an OpenAPI document's components: JSON Schema 2020-12 is what OpenAPI 3.1's schemas are, so
-the models are the same classes they were when the contract was an HTTP API. `store.d.ts` comes from
-openapi-typescript (pinned in `package.json`/`package-lock.json`), from the same OpenAPI document. It writes `keys.py`,
-`scripts.py`, `store.json` and `__init__.py` itself, from the same file, and runs `ruff check --fix` and `ruff format`
-on the Python and `biome check --write` on `store.d.ts` and `store.json`. The C++ headers in `cpp/countdown_api` come
-from [openapi-generator](https://github.com/OpenAPITools/openapi-generator) (its command pinned in `package.json`,
-its own version in `openapitools.json`; it needs Java), given only the routes `CPP_OPERATIONS` names and the schemas
-they take. It runs its `cpp-tiny` generator, the one for a microcontroller, for the C++ types and names, but with the
-templates in [`templates/cpp`](templates/cpp) instead of its own, whose output needs Arduino's HTTP client and a JSON
-library and sends every optional field. It writes each tagged union (a `oneOf` with a
-`discriminator`) in `models.py` itself, after its members, as a Pydantic discriminated union: openapi-codegen would
-write a plain union, and can put it before its members.
+the contract's schemas as an OpenAPI document's components: JSON Schema 2020-12 is what OpenAPI 3.1's schemas are.
+`store.d.ts` comes from openapi-typescript (pinned in `package.json`/`package-lock.json`), from the same OpenAPI
+document. It writes `keys.py`, `scripts.py`, `store.json` and `__init__.py` itself, from the same file, and runs
+`ruff check --fix` and `ruff format` on the Python and `biome check --write` on `store.d.ts` and `store.json`. The C++
+headers in `cpp/countdown_api` come from [openapi-generator](https://github.com/OpenAPITools/openapi-generator) (its
+command pinned in `package.json`, its own version in `openapitools.json`; it needs Java), given only the routes
+`CPP_OPERATIONS` names and the schemas they take. It runs its `cpp-tiny` generator, the one for a microcontroller, for
+the C++ types and names, but with the templates in [`templates/cpp`](templates/cpp) instead of its own, whose output
+needs Arduino's HTTP client and a JSON library and sends every optional field. It writes each tagged union (a `oneOf`
+with a `discriminator`) in `models.py` itself, after its members, as a Pydantic discriminated union: openapi-codegen
+would write a plain union, and can put it before its members.
 The models check the schemas' `pattern`s too, and the tests check every example against the schemas with jsonschema.
 
 CI checks it's up to date (`python generate.py --check`), type-checks `store.d.ts` with `tsc` (`tsconfig.json`: strict,
