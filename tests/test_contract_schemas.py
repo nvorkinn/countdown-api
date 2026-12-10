@@ -61,14 +61,12 @@ def test_each_routes_schemas_security_and_examples_exist(path: str, method: str)
     operation = OPERATIONS[path, method]
     assert method in {"get", "post", "put", "delete"}
     # The devices' API, or the settings site's pages a touchscreen opens or sends a phone to: registering through the
-    # login, a device's settings, which it shows in a frame, saving a Parcel key, linking NRK or saving a person's
-    # Soloist key, and a person's Spotify sign-in on their phone, with the callback Spotify sends the phone back to.
+    # login, a device's settings, which it shows in a frame, saving a Parcel key, linking NRK, and a person's Spotify sign-in on their phone, with the callback Spotify sends the phone back to.
     pages = {
         "/register",
         "/device/{device_id}",
         "/account/parcel",
         "/account/nrk",
-        "/soloist",
         "/spotify/sign-in",
         "/spotify/sign-in/callback",
     }
@@ -119,10 +117,8 @@ def test_the_routes_are_what_they_were() -> None:
         ("/api/devices/register", "post"),
         ("/api/devices/setup", "get"),
         ("/api/devices/setup", "put"),
-        ("/api/devices/soloist/codes", "post"),
+        ("/api/devices/soloist", "get"),
         ("/api/devices/soloist/key", "get"),
-        ("/api/devices/soloist/keys", "get"),
-        ("/api/devices/soloist/keys/{person}", "delete"),
         ("/api/devices/spotify/sign-ins", "post"),
         ("/api/devices/spotify/sign-ins/{id}", "get"),
         ("/api/devices/spotify/token", "get"),
@@ -147,7 +143,6 @@ def test_the_routes_are_what_they_were() -> None:
         ("/device/{device_id}/setup/wizard", "post"),
         ("/register", "get"),
         ("/register", "post"),
-        ("/soloist", "get"),
         ("/spotify/sign-in", "get"),
         ("/spotify/sign-in/callback", "get"),
     ]

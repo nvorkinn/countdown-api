@@ -385,22 +385,13 @@ def test_a_touchscreen_gets_its_owners_spotify_as_a_short_lived_token() -> None:
     assert "refresh_token" not in TOUCHSCREEN["spotify_token"]
 
 
-def test_each_of_a_touchscreens_people_saves_their_own_soloist_key_with_a_code() -> None:
-    asked = check("SoloistKeyCodeRequest", TOUCHSCREEN["soloist_code_request"])
-    code = check("SoloistKeyCode", TOUCHSCREEN["soloist_code"])
-    assert code.expires_in == 600
-    # The link the touchscreen shows opens the page with that code, and nothing of the device's secret or the person.
-    assert TOUCHSCREEN["soloist_page"] == {"code": code.code}
-    assert TOUCHSCREEN["registration"]["secret"] not in str(TOUCHSCREEN["soloist_page"])
-
-    # Once saved, the person is listed, and the touchscreen asks for their key by the same name.
-    assert check("SoloistKeys", TOUCHSCREEN["soloist_keys"]).people == [asked.person]
-    assert TOUCHSCREEN["soloist_key_query"] == {"person": asked.person}
+def test_a_touchscreen_has_one_soloist_key_and_its_page_only_learns_whether_it_has_one() -> None:
+    assert check("SoloistKeyStatus", TOUCHSCREEN["soloist_key_status"]).saved
     key = check("SoloistApiKey", TOUCHSCREEN["soloist_key"])
     assert key.api_key
-    # The key alone, and the list never has one.
+    # The key alone, and the status never has it.
     assert set(TOUCHSCREEN["soloist_key"]) == {"api_key"}
-    assert key.api_key not in str(TOUCHSCREEN["soloist_keys"])
+    assert key.api_key not in str(TOUCHSCREEN["soloist_key_status"])
 
 
 def test_a_touchscreen_joins_the_admins_tailnet_with_a_short_lived_key() -> None:
@@ -445,7 +436,9 @@ def test_a_touchscreens_setup_is_one_step_that_it_and_the_phone_both_show() -> N
     assert spotify.step == "spotify"
     assert spotify.spotify_sign_in == check("SpotifySignIn", TOUCHSCREEN["spotify_sign_in"])
 
-    # What only the touchscreen knows moves the step on: its Soloist signed in, then its phone paired and the end.
+    # What only the touchscreen knows moves the step on: its Spotify sign-in taken, its Soloist signed in, then its
+    # phone paired and the end.
+    assert check("SetupReport", TOUCHSCREEN["setup_spotify_report"]).spotify_signed_in
     soloist = check("SetupReport", TOUCHSCREEN["setup_soloist_report"])
     assert soloist.soloist_signed_in
     location = check("SetupStatus", TOUCHSCREEN["setup_location"])
@@ -566,7 +559,7 @@ def test_the_phone_wizards_refusals_are_codes_it_words_itself() -> None:
     for code, refusal in WIZARD["errors"].items():
         assert check("SetupError", refusal["body"]).error == code
         assert refusal["status"] in {409, 422}
-    assert {code for code, refusal in WIZARD["errors"].items() if refusal["status"] == 409} == {"not_at_step", "spent"}
+    assert {code for code, refusal in WIZARD["errors"].items() if refusal["status"] == 409} == {"not_at_step"}
     jsonschema = pytest.importorskip("jsonschema")
     for wrong in ({}, {"error": "busy"}, {"error": "unknown", "us": "yes"}):
         with pytest.raises(jsonschema.ValidationError):

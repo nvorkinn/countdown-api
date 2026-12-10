@@ -280,74 +280,27 @@ export function getSpotifyToken(
 }
 
 /**
- * A code one of the touchscreen's people saves their Spotify Soloist API key with.
+ * Whether the touchscreen has a Spotify Soloist API key saved.
  *
- * `POST /api/devices/soloist/codes`, with the device's secret.
+ * `GET /api/devices/soloist`, with the device's secret.
  */
-export function createSoloistKeyCode(
+export function getSoloistKeyStatus(
   client: Client,
-  body: operations["createSoloistKeyCode"]["requestBody"]["content"]["application/json"],
   options: RequestOptions = {},
-): Promise<Result<operations["createSoloistKeyCode"]["responses"][201]["content"]["application/json"]>> {
-  return request(client, {
-    ...options,
-    method: "POST",
-    path: "/api/devices/soloist/codes",
-    body,
-    secret: true,
-    json: true,
-  });
+): Promise<Result<operations["getSoloistKeyStatus"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, { ...options, method: "GET", path: "/api/devices/soloist", secret: true, json: true });
 }
 
 /**
- * Which of the touchscreen's people have a Spotify Soloist API key saved.
- *
- * `GET /api/devices/soloist/keys`, with the device's secret.
- */
-export function listSoloistKeys(
-  client: Client,
-  options: RequestOptions = {},
-): Promise<Result<operations["listSoloistKeys"]["responses"][200]["content"]["application/json"]>> {
-  return request(client, { ...options, method: "GET", path: "/api/devices/soloist/keys", secret: true, json: true });
-}
-
-/**
- * Forget one of the touchscreen's people's Spotify Soloist API key.
- *
- * `DELETE /api/devices/soloist/keys/{person}`, with the device's secret.
- */
-export function deleteSoloistKey(
-  client: Client,
-  path: operations["deleteSoloistKey"]["parameters"]["path"],
-  options: RequestOptions = {},
-): Promise<Result<undefined>> {
-  return request(client, {
-    ...options,
-    method: "DELETE",
-    path: `/api/devices/soloist/keys/${encodeURIComponent(path.person)}`,
-    secret: true,
-    json: false,
-  });
-}
-
-/**
- * The Spotify Soloist API key of one of the touchscreen's people.
+ * The touchscreen's Spotify Soloist API key.
  *
  * `GET /api/devices/soloist/key`, with the device's secret.
  */
 export function getSoloistKey(
   client: Client,
-  query: NonNullable<operations["getSoloistKey"]["parameters"]["query"]>,
   options: RequestOptions = {},
 ): Promise<Result<operations["getSoloistKey"]["responses"][200]["content"]["application/json"]>> {
-  return request(client, {
-    ...options,
-    method: "GET",
-    path: "/api/devices/soloist/key",
-    query,
-    secret: true,
-    json: true,
-  });
+  return request(client, { ...options, method: "GET", path: "/api/devices/soloist/key", secret: true, json: true });
 }
 
 /**
@@ -769,7 +722,7 @@ export function setupSpotifySignIn(
 }
 
 /**
- * Save the Soloist API key the touchscreen's first person pasted on the phone.
+ * Save the touchscreen's Soloist API key, which its owner pasted on the phone.
  *
  * `POST /device/{device_id}/setup/api/soloist-key`.
  */
@@ -890,18 +843,6 @@ export function skipSetupLocation(
     secret: false,
     json: false,
   });
-}
-
-/**
- * The page where a person pastes their Spotify Soloist API key for a touchscreen.
- *
- * The address of the page `GET /soloist`, to send a browser to.
- */
-export function saveSoloistKeyPageUrl(
-  baseUrl: string | URL,
-  query: NonNullable<operations["saveSoloistKeyPage"]["parameters"]["query"]>,
-): URL {
-  return url(baseUrl, "/soloist", query);
 }
 
 /**

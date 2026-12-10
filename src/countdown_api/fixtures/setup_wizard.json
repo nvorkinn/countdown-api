@@ -262,12 +262,6 @@
         "error": "not_at_step"
       }
     },
-    "spent": {
-      "status": 409,
-      "body": {
-        "error": "spent"
-      }
-    },
     "invalid": {
       "status": 422,
       "body": {

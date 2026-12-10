@@ -6,9 +6,7 @@ import { test } from "node:test";
 import {
   type Client,
   connectParcelPageUrl,
-  createSoloistKeyCode,
   deleteClip,
-  deleteSoloistKey,
   deviceSettingsPageUrl,
   getBackgroundImageUrl,
   getClipMedia,
@@ -16,9 +14,9 @@ import {
   getFeedUrl,
   getSetup,
   getSoloistKey,
+  getSoloistKeyStatus,
   listClipRecipients,
   listClips,
-  listSoloistKeys,
   lookupPostcode,
   markClipHeard,
   nearPostcodes,
@@ -27,7 +25,6 @@ import {
   registerTouchscreenUrl,
   reportHealth,
   reportSetup,
-  saveSoloistKeyPageUrl,
   sendClip,
   stopsNear,
 } from "../src/countdown_api/client.ts";
@@ -128,34 +125,14 @@ test("the event stream is an address the device reads itself", () => {
   assert.equal(getFeedUrl("https://api.example.com").href, "https://api.example.com/api/devices/feed");
 });
 
-test("a person's Soloist key is saved by a code the device asks for and shows as a link", async () => {
-  const code = "9f2c4e6a8b0d1f3a5c7e9b1d3f5a7c9e";
-  const made = fakeServer(201, { code, expires_in: 600 });
-  assert.equal((await createSoloistKeyCode(made.client, { person: "wizzler" })).data?.code, code);
-  assert.equal(made.sent[0]?.method, "POST");
-  assert.equal(made.sent[0]?.url, "https://api.example.com/api/devices/soloist/codes");
-  assert.deepEqual(made.sent[0]?.body, { person: "wizzler" });
+test("the device asks whether it has its Soloist key, and its service for the key itself", async () => {
+  const status = fakeServer(200, { saved: true });
+  assert.equal((await getSoloistKeyStatus(status.client)).data?.saved, true);
+  assert.equal(status.sent[0]?.url, "https://api.example.com/api/devices/soloist");
 
-  assert.equal(
-    saveSoloistKeyPageUrl("https://example.com/", { code }).href,
-    `https://example.com/soloist?code=${code}`,
-  );
-
-  const listed = fakeServer(200, { people: ["wizzler"] });
-  assert.deepEqual((await listSoloistKeys(listed.client)).data?.people, ["wizzler"]);
-  assert.equal(listed.sent[0]?.url, "https://api.example.com/api/devices/soloist/keys");
-});
-
-test("a person's key is asked for and forgotten by the device's name for them", async () => {
   const key = fakeServer(200, { api_key: "k" });
-  await getSoloistKey(key.client, { person: "a b" });
-  assert.equal(key.sent[0]?.url, "https://api.example.com/api/devices/soloist/key?person=a+b");
-
-  const removed = fakeServer(204, "");
-  const { response } = await deleteSoloistKey(removed.client, { person: "wizzler" });
-  assert.equal(response.status, 204);
-  assert.equal(removed.sent[0]?.method, "DELETE");
-  assert.equal(removed.sent[0]?.url, "https://api.example.com/api/devices/soloist/keys/wizzler");
+  assert.equal((await getSoloistKey(key.client)).data?.api_key, "k");
+  assert.equal(key.sent[0]?.url, "https://api.example.com/api/devices/soloist/key");
 });
 
 test("a setup wizard's location step sends a typed postcode and a position", async () => {

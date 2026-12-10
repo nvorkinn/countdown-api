@@ -1906,13 +1906,11 @@ class SetupError(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    error: Literal["not_at_step", "invalid", "spent", "no_position", "not_a_postcode", "unknown", "unavailable"] = (
-        Field(
-            description=(
-                "`not_at_step`: the setup isn't at the call's step, and getSetup says where it is. The others are each "
-                "explained with the route that answers them."
-            ),
-        )
+    error: Literal["not_at_step", "invalid", "no_position", "not_a_postcode", "unknown", "unavailable"] = Field(
+        description=(
+            "`not_at_step`: the setup isn't at the call's step, and getSetup says where it is. The others are each "
+            "explained with the route that answers them."
+        ),
     )
     us: bool | None = Field(
         default=None,
@@ -2023,6 +2021,13 @@ class SetupReport(BaseModel):
             "it is secret."
         ),
     )
+    spotify_signed_in: bool | None = Field(
+        default=None,
+        description=(
+            "Whether its first person's Spotify sign-in is done: it has taken Spotify's code and exchanged it, which "
+            "ends the `spotify` step."
+        ),
+    )
     soloist_device: Annotated[str, Field(min_length=1, max_length=64)] | None = Field(
         default=None,
         description="The name its Soloist goes by in Spotify.",
@@ -2071,7 +2076,7 @@ class SetupSaveRequest(BaseModel):
 class SetupSoloistKeyRequest(BaseModel):
     """The ``SetupSoloistKeyRequest`` object.
 
-    What saveSetupSoloistKey takes: the Soloist API key the touchscreen's first person pasted.
+    What saveSetupSoloistKey takes: the touchscreen's Soloist API key, as its owner pasted it.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -2103,10 +2108,12 @@ class SetupSpotifyTarget(BaseModel):
 SetupStep = Literal["account", "spotify", "soloist_key", "soloist_sign_in", "location", "presence", "done"]
 """A step of a touchscreen's setup, in the order they come. `account`: its owner signs in on their
 phone and makes it theirs, from the code it shows. `spotify`: its first person signs in to Spotify
-on the phone. `soloist_key`: they paste their Soloist API key on the phone. `soloist_sign_in`: they
-pick the touchscreen in their Spotify app, which signs its Soloist in. `location`: the owner says on
-the phone where it is (its postcode, weather place and stops), or skips that. `presence`: the
-touchscreen pairs with the phone over Bluetooth. `done`: the touchscreen has finished.
+on the phone, until the touchscreen reports it has the sign-in (SetupReport's `spotify_signed_in`).
+`soloist_key`: the owner pastes the touchscreen's one Soloist API key on the phone, skipped when it
+already has one. `soloist_sign_in`: they pick the touchscreen in their Spotify app, which signs its
+Soloist in. `location`: the owner says on the phone where it is (its postcode, weather place and
+stops), or skips that. `presence`: the touchscreen pairs with the phone over Bluetooth. `done`: the
+touchscreen has finished.
 """
 
 
@@ -2141,11 +2148,13 @@ class SetupStatus(BaseModel):
     step: SetupStep = Field(
         description=(
             "A step of a touchscreen's setup, in the order they come. `account`: its owner signs in on their phone and"
-            " makes it theirs, from the code it shows. `spotify`: its first person signs in to Spotify on the phone. "
-            "`soloist_key`: they paste their Soloist API key on the phone. `soloist_sign_in`: they pick the "
-            "touchscreen in their Spotify app, which signs its Soloist in. `location`: the owner says on the phone "
-            "where it is (its postcode, weather place and stops), or skips that. `presence`: the touchscreen pairs "
-            "with the phone over Bluetooth. `done`: the touchscreen has finished."
+            " makes it theirs, from the code it shows. `spotify`: its first person signs in to Spotify on the phone, "
+            "until the touchscreen reports it has the sign-in (SetupReport's `spotify_signed_in`). `soloist_key`: the "
+            "owner pastes the touchscreen's one Soloist API key on the phone, skipped when it already has one. "
+            "`soloist_sign_in`: they pick the touchscreen in their Spotify app, which signs its Soloist in. "
+            "`location`: the owner says on the phone where it is (its postcode, weather place and stops), or skips "
+            "that. `presence`: the touchscreen pairs with the phone over Bluetooth. `done`: the touchscreen has "
+            "finished."
         ),
     )
     spotify_sign_in: SpotifySignIn | None = Field(
@@ -2190,55 +2199,19 @@ class SetupWizardStatus(BaseModel):
 class SoloistApiKey(BaseModel):
     """The ``SoloistApiKey`` object.
 
-    A Spotify Soloist API key (getSoloistKey): its person's own, as they saved it for the touchscreen. A
-    secret, which a touchscreen passes to its Soloist daemon and neither stores nor logs.
+    A Spotify Soloist API key (getSoloistKey): the touchscreen's one key, its owner's, as they saved it.
+    A secret, which a touchscreen passes to its Soloist daemon and neither stores nor logs.
     """
 
     api_key: Annotated[str, Field(min_length=1)] = Field(description="The key, passed to Soloist as --api-key.")
 
 
-SoloistKeyCodeValue = Annotated[str, Field(pattern="^[0-9a-f]{32}$")]
-"""A code to save a Soloist API key with, 32 hex digits. Opened as a link, never typed."""
-
-
-class SoloistKeyCode(BaseModel):
-    """The ``SoloistKeyCode`` object.
-
-    A code a person saves their Soloist API key with (createSoloistKeyCode), and how long it lasts.
-    """
-
-    code: SoloistKeyCodeValue = Field(
-        description="A code to save a Soloist API key with, 32 hex digits. Opened as a link, never typed.",
-    )
-    expires_in: Annotated[int, Field(ge=0)] = Field(description="Seconds until it lapses, counted from the answer.")
-
-
-SoloistPerson = Annotated[str, Field(min_length=1, max_length=128, pattern="^[^\\s/]+$")]
-"""One of a touchscreen's people, as the touchscreen names them: any name of its own that stays the
-same (it uses their Spotify id). The server only keeps keys by it, and never reads anything into it.
-"""
-
-
-class SoloistKeyCodeRequest(BaseModel):
-    """What createSoloistKeyCode takes, the person the code is for."""
+class SoloistKeyStatus(BaseModel):
+    """Whether a touchscreen has a Soloist API key saved (getSoloistKeyStatus); never the key."""
 
     model_config = ConfigDict(extra="forbid")
 
-    person: SoloistPerson = Field(
-        description=(
-            "One of a touchscreen's people, as the touchscreen names them: any name of its own that stays the same (it"
-            " uses their Spotify id). The server only keeps keys by it, and never reads anything into it."
-        ),
-    )
-
-
-class SoloistKeys(BaseModel):
-    """The ``SoloistKeys`` object.
-
-    Which of a touchscreen's people have a Soloist API key saved (listSoloistKeys); never the keys.
-    """
-
-    people: list[SoloistPerson] = Field(description="The people with a key saved, in no particular order.")
+    saved: bool = Field(description="Whether a key is saved.")
 
 
 class SpotifyAccessToken(BaseModel):
