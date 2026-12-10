@@ -27,7 +27,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.redeployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -42,5 +42,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+      # GitHub sometimes can't find the artifact it has just uploaded, or answers "Deployment failed, try again
+      # later". So a failed deployment is tried once more, a little later; the job fails only if that fails too.
       - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Wait before deploying again
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 15
+      - id: redeployment
+        name: Deploy again
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
