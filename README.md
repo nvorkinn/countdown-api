@@ -105,6 +105,7 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `POST /device/{device_id}/setup/wizard` | `EmptyRequest` | `SetupWizardStatus` | fetch a bundle again after it `failed` |
 | `POST /device/{device_id}/setup/api/spotify` | `EmptyRequest` | `SetupSpotifyTarget`; 409 `SetupError` | the phone wizard, at the `spotify` step: the Spotify sign-in's address to send the phone to, or null while there is nowhere to go yet |
 | `POST /device/{device_id}/setup/api/soloist-key` | `SetupSoloistKeyRequest` | 204; 422 `SetupError` | the phone wizard: save the touchscreen's one Soloist API key, over any it had |
+| `GET /device/{device_id}/soloist-key` | | a page (303) | with the owner's login: sends their phone to the wizard's key step alone, for a set-up touchscreen with no Soloist key |
 | `GET /device/{device_id}/setup/api/location` | | `SetupLocated`; 409 `SetupError` | the phone wizard, at the `location` step: whether the touchscreen seems to be in the US, where a postcode is a ZIP code |
 | `POST /device/{device_id}/setup/api/location/near` | `NearPostcodesRequest` | `NearbyPostcode[]` (at most 10); 409, 422 `SetupError` | the phone wizard: the postcodes nearest the phone, as `POST /api/postcodes/near` answers them, possibly none |
 | `POST /device/{device_id}/setup/api/location/postcode` | `SetupPostcodeRequest` | `SetupPostcodeAnswer`; 409, 422 `SetupError` | the phone wizard: the postcode picked or typed (`Postcode`) and the stations and bus stops near it to tick (`NearbyStopResult` each); with none near, the postcode saved at once (`saved`) |

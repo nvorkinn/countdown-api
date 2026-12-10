@@ -2164,6 +2164,33 @@ paths:
                 type: string
         '404':
           description: No such device, or not one of the signed-in person's.
+  /device/{device_id}/soloist-key:
+    get:
+      operationId: soloistKeyPage
+      summary: Where the owner's phone gives a set-up touchscreen that has no Soloist key a new one.
+      description: >-
+        On the settings site, with the owner's login: the address a touchscreen shows as a code to scan when it has no
+        Soloist API key after its setup (getSoloistKeyStatus), as when it adds someone to Spotify. It sends the phone
+        on to the phone wizard of the release the touchscreen runs at its key step alone
+        (`/wizard/<release>/?device=<id>&step=soloist_key`), which saves the key with saveSetupSoloistKey, or shows
+        the page that waits for that wizard as the setup does. A touchscreen that has a key is told so.
+      parameters:
+      - name: device_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/$defs/DeviceId'
+      responses:
+        '200':
+          description: The page that waits for the wizard, or says the touchscreen already has a key.
+          content:
+            text/html:
+              schema:
+                type: string
+        '303':
+          description: On to the phone wizard's key step.
+        '404':
+          description: No such device, or not one of the signed-in person's.
   # The phone's half of a touchscreen's setup wizard. The wizard is the-max-mix's, a static bundle per release that the
   # settings site (APP_HOST) serves at /wizard/<release>/ for the phone of a touchscreen running that release, so
   # these are the routes it calls there, same-origin, with the owner's login and no device secret: one page that

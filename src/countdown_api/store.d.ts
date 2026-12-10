@@ -742,6 +742,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/device/{device_id}/soloist-key": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where the owner's phone gives a set-up touchscreen that has no Soloist key a new one.
+     * @description On the settings site, with the owner's login: the address a touchscreen shows as a code to scan when it has no Soloist API key after its setup (getSoloistKeyStatus), as when it adds someone to Spotify. It sends the phone on to the phone wizard of the release the touchscreen runs at its key step alone (`/wizard/<release>/?device=<id>&step=soloist_key`), which saves the key with saveSetupSoloistKey, or shows the page that waits for that wizard as the setup does. A touchscreen that has a key is told so.
+     */
+    get: operations["soloistKeyPage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/device/{device_id}/setup/wizard": {
     parameters: {
       query?: never;
@@ -4635,6 +4655,42 @@ export interface operations {
         content: {
           "text/html": string;
         };
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  soloistKeyPage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The page that waits for the wizard, or says the touchscreen already has a key. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description On to the phone wizard's key step. */
+      303: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description No such device, or not one of the signed-in person's. */
       404: {

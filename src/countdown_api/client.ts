@@ -661,6 +661,18 @@ export function deviceSettingsPageUrl(
 }
 
 /**
+ * Where the owner's phone gives a set-up touchscreen that has no Soloist key a new one.
+ *
+ * The address of the page `GET /device/{device_id}/soloist-key`, to send a browser to.
+ */
+export function soloistKeyPageUrl(
+  baseUrl: string | URL,
+  path: operations["soloistKeyPage"]["parameters"]["path"],
+): URL {
+  return url(baseUrl, `/device/${encodeURIComponent(path.device_id)}/soloist-key`, {});
+}
+
+/**
  * Whether the phone wizard for a touchscreen's release is there to open.
  *
  * `GET /device/{device_id}/setup/wizard`.
