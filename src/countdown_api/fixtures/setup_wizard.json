@@ -1,0 +1,305 @@
+{
+  "about": "The phone's half of a touchscreen's setup wizard: what the-max-mix's wizard, served by the settings site at /wizard/<release>/, sends and is answered there with the owner's login. `wizard_ready`, `wizard_fetching`, `wizard_failed` and `wizard_none` are what GET and POST /device/{device_id}/setup/wizard answer of the release's bundle. Under /device/{device_id}/setup/api: `spotify_target` and `spotify_waiting` are what POST spotify answers (somewhere to go, and nowhere yet); `soloist_key` is what POST soloist-key takes; `located` is what GET location answers. POST location/near takes and answers what POST /api/postcodes/near does (locate.json's `near_postcodes_request` and `near_postcodes`). `postcode_request` is what POST location/postcode takes, and `london_stops` what it answers: locate.json's `postcode` and its `stops_near`, the stations apart from the bus stops, for the wizard to draw. `new_york_stops` and `los_angeles_stops` are its answers for a New York ZIP code (the subway, and no bus stop) and a Los Angeles one (LA Metro's rail and buses), and `saved_at_once` for a Norwegian postcode with no stop near, which is saved there and then. `save_request` is what POST location/save takes (two of London's stops ticked, each its result's `value`) and `saved` what it answers; `empty` is the body of a POST that says nothing (spotify, location/skip, the wizard's retry); `errors` are the refusals, each with the status it comes with. The broker's tests check its routes' answers against these, and the wizard's tests and fakes answer with them. The store contract's canonical example (countdown-api's countdown_api/fixtures), which every consumer's tests read: change it there.",
+  "device_id": "0a1b2c3d4e5f",
+  "empty": {},
+  "wizard_ready": {
+    "state": "ready",
+    "url": "/wizard/v2.54.0-beta/?device=0a1b2c3d4e5f"
+  },
+  "wizard_fetching": {
+    "state": "fetching"
+  },
+  "wizard_failed": {
+    "state": "failed"
+  },
+  "wizard_none": {
+    "state": "none"
+  },
+  "spotify_target": {
+    "url": "/spotify/sign-in?id=4b7d1e9a3c5f2a8d6e0b9c1f7a3d5e2b"
+  },
+  "spotify_waiting": {
+    "url": null
+  },
+  "soloist_key": {
+    "api_key": "sk-soloist-0123456789abcdef"
+  },
+  "located": {
+    "us": false
+  },
+  "postcode_request": {
+    "postcode": "se172pu"
+  },
+  "london_stops": {
+    "postcode": {
+      "postcode": "SE17 2PU",
+      "latitude": 51.484787,
+      "longitude": -0.091724,
+      "country": "England",
+      "region": "London",
+      "admin_district": "Southwark"
+    },
+    "stations": [
+      {
+        "id": "940GZZLUKNG",
+        "name": "Kennington Underground Station",
+        "subtitle": "Northern",
+        "indent": false,
+        "value": {
+          "source": "tfl",
+          "id": "940GZZLUKNG"
+        },
+        "source": "tfl",
+        "area": "London",
+        "mode": "tube",
+        "letter": "",
+        "lines": ["Northern"],
+        "distance": 1062
+      },
+      {
+        "id": "940GZZLUEAC",
+        "name": "Elephant & Castle Underground Station",
+        "subtitle": "Bakerloo, Northern",
+        "indent": false,
+        "value": {
+          "source": "tfl",
+          "id": "940GZZLUEAC"
+        },
+        "source": "tfl",
+        "area": "London",
+        "mode": "tube",
+        "letter": "",
+        "lines": ["Bakerloo", "Northern"],
+        "distance": 1198
+      }
+    ],
+    "bus_stops": [
+      {
+        "id": "490014501K",
+        "name": "Westmoreland Road",
+        "subtitle": "Stop K • 40, 68, 176, 468, N68",
+        "indent": false,
+        "value": {
+          "source": "tfl",
+          "id": "490014501K"
+        },
+        "source": "tfl",
+        "area": "London",
+        "mode": "bus",
+        "letter": "K",
+        "lines": ["40", "68", "176", "468", "N68"],
+        "distance": 136
+      },
+      {
+        "id": "490014501M",
+        "name": "Westmoreland Road",
+        "subtitle": "Stop M • 12, 68, 148, 171, 176, 468, N68, N89, N171",
+        "indent": false,
+        "value": {
+          "source": "tfl",
+          "id": "490014501M"
+        },
+        "source": "tfl",
+        "area": "London",
+        "mode": "bus",
+        "letter": "M",
+        "lines": ["12", "68", "148", "171", "176", "468", "N68", "N89", "N171"],
+        "distance": 180
+      },
+      {
+        "id": "490011132W",
+        "name": "Portland Street",
+        "subtitle": "Stop W • 42",
+        "indent": false,
+        "value": {
+          "source": "tfl",
+          "id": "490011132W"
+        },
+        "source": "tfl",
+        "area": "London",
+        "mode": "bus",
+        "letter": "W",
+        "lines": ["42"],
+        "distance": 270
+      }
+    ],
+    "saved": null
+  },
+  "new_york_stops": {
+    "postcode": {
+      "postcode": "10036",
+      "latitude": 40.7602,
+      "longitude": -73.9932,
+      "country": "United States",
+      "region": null,
+      "admin_district": "New York County"
+    },
+    "stations": [
+      {
+        "id": "MTA:127",
+        "name": "Times Sq-42 St",
+        "subtitle": "1, 2, 3, 7, N, Q",
+        "indent": false,
+        "value": {
+          "source": "mta",
+          "id": "MTA:127"
+        },
+        "source": "mta",
+        "area": "Manhattan",
+        "mode": "subway",
+        "letter": "",
+        "lines": ["1", "2", "3", "7", "N", "Q"],
+        "distance": 560
+      },
+      {
+        "id": "MTA:D15",
+        "name": "47-50 Sts-Rockefeller Ctr",
+        "subtitle": "B, D, F, M",
+        "indent": false,
+        "value": {
+          "source": "mta",
+          "id": "MTA:D15"
+        },
+        "source": "mta",
+        "area": "Manhattan",
+        "mode": "subway",
+        "letter": "",
+        "lines": ["B", "D", "F", "M"],
+        "distance": 930
+      }
+    ],
+    "bus_stops": [],
+    "saved": null
+  },
+  "los_angeles_stops": {
+    "postcode": {
+      "postcode": "90017",
+      "latitude": 34.0529,
+      "longitude": -118.2643,
+      "country": "United States",
+      "region": null,
+      "admin_district": "Los Angeles County"
+    },
+    "stations": [
+      {
+        "id": "LAMETRO:rail:80122S",
+        "name": "7th Street / Metro Center Station",
+        "subtitle": "A, B, D, E",
+        "indent": false,
+        "value": {
+          "source": "lametro",
+          "id": "LAMETRO:rail:80122S"
+        },
+        "source": "lametro",
+        "area": "Los Angeles",
+        "mode": "metro",
+        "letter": "",
+        "lines": ["A", "B", "D", "E"],
+        "distance": 820
+      }
+    ],
+    "bus_stops": [
+      {
+        "id": "LAMETRO:bus:5377",
+        "name": "7th / Flower",
+        "subtitle": "SB • 20, 51, 60, 720",
+        "indent": false,
+        "value": {
+          "source": "lametro",
+          "id": "LAMETRO:bus:5377"
+        },
+        "source": "lametro",
+        "area": "Los Angeles",
+        "mode": "bus",
+        "letter": "SB",
+        "lines": ["20", "51", "60", "720"],
+        "distance": 790
+      }
+    ],
+    "saved": null
+  },
+  "saved_at_once": {
+    "postcode": {
+      "postcode": "0150",
+      "latitude": 59.9087,
+      "longitude": 10.7415,
+      "country": "Norway",
+      "region": null,
+      "admin_district": "Oslo"
+    },
+    "stations": [],
+    "bus_stops": [],
+    "saved": {
+      "postcode": "0150",
+      "place": "Oslo",
+      "stop_count": 0
+    }
+  },
+  "save_request": {
+    "postcode": "SE17 2PU",
+    "latitude": 51.484787,
+    "longitude": -0.091724,
+    "stops": [
+      {
+        "source": "tfl",
+        "id": "940GZZLUKNG"
+      },
+      {
+        "source": "tfl",
+        "id": "490014501K"
+      }
+    ]
+  },
+  "saved": {
+    "postcode": "SE17 2PU",
+    "place": "London",
+    "stop_count": 2
+  },
+  "errors": {
+    "not_at_step": {
+      "status": 409,
+      "body": {
+        "error": "not_at_step"
+      }
+    },
+    "spent": {
+      "status": 409,
+      "body": {
+        "error": "spent"
+      }
+    },
+    "invalid": {
+      "status": 422,
+      "body": {
+        "error": "invalid"
+      }
+    },
+    "no_position": {
+      "status": 422,
+      "body": {
+        "error": "no_position"
+      }
+    },
+    "not_a_postcode": {
+      "status": 422,
+      "body": {
+        "error": "not_a_postcode",
+        "us": false
+      }
+    },
+    "unknown": {
+      "status": 422,
+      "body": {
+        "error": "unknown",
+        "us": true
+      }
+    },
+    "unavailable": {
+      "status": 422,
+      "body": {
+        "error": "unavailable",
+        "us": false
+      }
+    }
+  }
+}

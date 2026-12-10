@@ -782,6 +782,170 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/device/{device_id}/setup/wizard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Whether the phone wizard for a touchscreen's release is there to open.
+     * @description How the wizard bundle for the release the touchscreen runs stands (SetupWizardStatus), which the settings site's own waiting page asks every couple of seconds until it can send the phone on. The touchscreen's pairing code carries its version, and the server keeps the release from it when the phone pairs. Asking starts the fetch of a bundle the server doesn't have yet: it downloads the release's `wizard-<release>.tar.gz` from the-max-mix's GitHub release, checks its build attestation, and unpacks it. Never another release's bundle instead.
+     */
+    get: operations["getSetupWizard"];
+    put?: never;
+    /**
+     * Fetch a touchscreen's phone wizard again after it failed.
+     * @description Starts the fetch again for a bundle whose download or check failed (`failed`), and answers how it then stands, as getSetupWizard does. For one that is `ready`, `fetching` or `none` it changes nothing.
+     */
+    post: operations["retrySetupWizard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/device/{device_id}/setup/api/spotify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Where the phone goes to sign the touchscreen's first person in to Spotify.
+     * @description At the `spotify` step (SetupStep): the address of the Spotify sign-in to send the phone to (spotifySignInPage), which the server makes from the challenge the touchscreen reported (reportSetup) or has open already. With nothing to go to yet (`url` null) the wizard waits and asks again: the touchscreen hasn't reported its challenge, or the phone is just back from Spotify and the touchscreen is taking the code. Spotify's callback (spotifySignInCallbackPage) sends the phone back to the setup, and so to the wizard.
+     */
+    post: operations["setupSpotifySignIn"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/device/{device_id}/setup/api/soloist-key": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Save the Soloist API key the touchscreen's first person pasted on the phone.
+     * @description Saves the key against the code the touchscreen last asked for (createSoloistKeyCode), which the phone never sees, as saveSoloistKeyPage's form does for a person added later. The key is never answered back nor logged. The step moves on once it is saved, which getSetup then says.
+     */
+    post: operations["saveSetupSoloistKey"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/device/{device_id}/setup/api/location": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What the location step calls a postcode where the touchscreen seems to be.
+     * @description At the `location` step: whether the touchscreen seems to be in the US (by its weather place, which the server guessed from its IP when it registered), where the wizard says "ZIP code" for a postcode.
+     */
+    get: operations["getSetupLocation"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/device/{device_id}/setup/api/location/near": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The postcodes nearest the phone, for the owner to pick the touchscreen's from.
+     * @description The UK postcodes or US ZIP codes nearest the position the phone found for itself, exactly as nearPostcodes answers them: nearest first, or in the US the ZIP code the position lies in first. The wizard offers the first as its best guess and the rest as a grid. None when none is near or the lookup can't be asked, and the owner types theirs instead. A POST, so the position is never part of an address; neither it nor the answer is kept or logged.
+     */
+    post: operations["setupPostcodesNear"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/device/{device_id}/setup/api/location/postcode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The stations and stops near the postcode picked or typed, or the postcode saved with none near.
+     * @description Finds the UK or Norwegian postcode or US ZIP code the owner picked or typed, as lookupPostcode answers it (Postcode), and the stations and bus stops near it for them to tick, each as stopsNear answers a stop (NearbyStopResult): the wizard draws them, in their lines' colours. With no stop near, there is nothing to tick: the postcode is saved at once, as saveSetupLocation saves it, the step ends, and `saved` says what was set.
+     */
+    post: operations["findSetupPostcode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/device/{device_id}/setup/api/location/save": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Save where the touchscreen is and the stops ticked, which ends the location step.
+     * @description Saves the postcode in the touchscreen's config, the town or city at its position as the weather's place (left as it was with no position, or when none is found), and the stops ticked as the ones it shows departures from. Answers what was set, for the wizard to say.
+     */
+    post: operations["saveSetupLocation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/device/{device_id}/setup/api/location/skip": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Leave where the touchscreen is for later, which ends the location step.
+     * @description Ends the location step with nothing saved: the owner sets the place in the touchscreen's settings whenever they like. At any other step it changes nothing, and is a 204 all the same.
+     */
+    post: operations["skipSetupLocation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/soloist": {
     parameters: {
       query?: never;
@@ -1650,6 +1814,76 @@ export interface components {
       /** @description Whether it has finished its setup; once true the step is `done` whatever else is reported. */
       finished?: boolean;
     };
+    /** @description The body of a POST that says nothing (retrySetupWizard, setupSpotifySignIn, skipSetupLocation): `{}`. Sent all the same, as JSON, because the settings site takes a POST from its own pages only as JSON. */
+    EmptyRequest: Record<string, never>;
+    /** @description How the phone wizard bundle for the release a touchscreen runs stands (getSetupWizard, retrySetupWizard). */
+    SetupWizardStatus: {
+      /**
+       * @description `ready`: unpacked, and the phone can go to `url`. `fetching`: being downloaded, checked and unpacked; ask again. `failed`: the download or the check of its attestation failed, and retrySetupWizard tries again. `none`: the server knows no release for the touchscreen (its pairing code carried no version, or not a release's), so there is no bundle to fetch until it is updated and paired again.
+       * @enum {string}
+       */
+      state: "ready" | "fetching" | "failed" | "none";
+      /** @description When `ready`, the wizard's address on the settings site for this touchscreen, as a path (`/wizard/<release>/?device=<device id>`). */
+      url?: string;
+    };
+    /** @description Where the phone goes to sign in to Spotify at a setup's `spotify` step (setupSpotifySignIn). */
+    SetupSpotifyTarget: {
+      /** @description The sign-in's address on the settings site, as a path (`/spotify/sign-in?id=<id>`, spotifySignInPage); null while there is nowhere to go yet. */
+      url: string | null;
+    };
+    /** @description What saveSetupSoloistKey takes: the Soloist API key the touchscreen's first person pasted. */
+    SetupSoloistKeyRequest: {
+      /** @description The key as pasted; the server trims it. An empty one, or one longer than 512 characters, is refused as `invalid` (SetupError), not as a malformed body. */
+      api_key: string;
+    };
+    /** @description Whether a touchscreen being set up seems to be in the US (getSetupLocation). */
+    SetupLocated: {
+      /** @description True where a postcode is a ZIP code. */
+      us: boolean;
+    };
+    /** @description What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed. */
+    SetupPostcodeRequest: {
+      /** @description As picked or typed, in any spacing or case. One that isn't a postcode is refused as `not_a_postcode` (SetupError), not as a malformed body. */
+      postcode: string;
+    };
+    /** @description What a setup's location step set (saveSetupLocation, SetupPostcodeAnswer), for the wizard to say. */
+    SetupSaved: {
+      /** @description The postcode as saved, in its canonical form. */
+      postcode: string;
+      /** @description The town or city the weather is now for; null when it stayed as it was (no position, or none found there). */
+      place: string | null;
+      /** @description How many stops were saved. */
+      stop_count: number;
+    };
+    /** @description What findSetupPostcode answers: the postcode found, and the stops near it to offer. With none near, the postcode was saved at once and `saved` says what was set; otherwise `saved` is null. */
+    SetupPostcodeAnswer: {
+      postcode: components["schemas"]["Postcode"];
+      /** @description The stations near it, nearest first: the Tube's, New York's subway's or LA Metro Rail's (`mode` tube, subway or metro). */
+      stations: components["schemas"]["NearbyStopResult"][];
+      /** @description The other stops near it, nearest first, which the wizard lists as bus stops. */
+      bus_stops: components["schemas"]["NearbyStopResult"][];
+      saved: components["schemas"]["SetupSaved"] | null;
+    };
+    /** @description What saveSetupLocation takes: the postcode findSetupPostcode found, its position, and the stops ticked. */
+    SetupSaveRequest: {
+      /** @description As findSetupPostcode answered it (Postcode's `postcode`). */
+      postcode: string;
+      /** @description The postcode's position, for the weather's place. Left out, null or not a position, the postcode is saved and the weather's place stays as it was. */
+      latitude?: number | null;
+      longitude?: number | null;
+      /** @description The stations and bus stops ticked, each the `value` of its result (NearbyStopResult), in the config's own shape. With none, the touchscreen's stops stay as they were. */
+      stops?: components["schemas"]["DepartureStop"][];
+    };
+    /** @description Why one of the phone wizard's calls was refused (a 409 or 422 of the /device/{device_id}/setup/api routes), as a code the wizard words itself. */
+    SetupError: {
+      /**
+       * @description `not_at_step`: the setup isn't at the call's step, and getSetup says where it is. The others are each explained with the route that answers them.
+       * @enum {string}
+       */
+      error: "not_at_step" | "invalid" | "spent" | "no_position" | "not_a_postcode" | "unknown" | "unavailable";
+      /** @description With findSetupPostcode's errors, whether what was typed is shaped like a US ZIP code. */
+      us?: boolean;
+    };
     /** @description The account that owns a device, as the device is told of it (getAccount): which of the services a device shows it has linked. A service per field, each an AccountLink. */
     DeviceAccount: {
       /** @description Parcel: linked while the account has a Parcel API key saved, which the parcel provider reads the owner's deliveries with. */
@@ -2431,6 +2665,16 @@ export type SpotifySignInResult = components["schemas"]["SpotifySignInResult"];
 export type SetupStep = components["schemas"]["SetupStep"];
 export type SetupStatus = components["schemas"]["SetupStatus"];
 export type SetupReport = components["schemas"]["SetupReport"];
+export type EmptyRequest = components["schemas"]["EmptyRequest"];
+export type SetupWizardStatus = components["schemas"]["SetupWizardStatus"];
+export type SetupSpotifyTarget = components["schemas"]["SetupSpotifyTarget"];
+export type SetupSoloistKeyRequest = components["schemas"]["SetupSoloistKeyRequest"];
+export type SetupLocated = components["schemas"]["SetupLocated"];
+export type SetupPostcodeRequest = components["schemas"]["SetupPostcodeRequest"];
+export type SetupSaved = components["schemas"]["SetupSaved"];
+export type SetupPostcodeAnswer = components["schemas"]["SetupPostcodeAnswer"];
+export type SetupSaveRequest = components["schemas"]["SetupSaveRequest"];
+export type SetupError = components["schemas"]["SetupError"];
 export type DeviceAccount = components["schemas"]["DeviceAccount"];
 export type AccountLink = components["schemas"]["AccountLink"];
 export type StoredPodcasts = components["schemas"]["StoredPodcasts"];
@@ -4556,6 +4800,507 @@ export interface operations {
         content: {
           "text/html": string;
         };
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getSetupWizard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description How the bundle stands. */
+      200: {
+        headers: {
+          /** @description Always `no-store`, so nothing keeps the answer. */
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupWizardStatus"];
+        };
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  retrySetupWizard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmptyRequest"];
+      };
+    };
+    responses: {
+      /** @description How the bundle stands now. */
+      200: {
+        headers: {
+          /** @description Always `no-store`, so nothing keeps the answer. */
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupWizardStatus"];
+        };
+      };
+      /** @description A body that isn't an EmptyRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings site itself. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  setupSpotifySignIn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmptyRequest"];
+      };
+    };
+    responses: {
+      /** @description Where to go, or that there is nowhere yet. */
+      200: {
+        headers: {
+          /** @description Always `no-store`, so nothing keeps the answer. */
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupSpotifyTarget"];
+        };
+      };
+      /** @description A body that isn't an EmptyRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings site itself. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `not_at_step`: the setup isn't at `spotify`. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+    };
+  };
+  saveSetupSoloistKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetupSoloistKeyRequest"];
+      };
+    };
+    responses: {
+      /** @description Saved. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A body that isn't a SetupSoloistKeyRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings site itself. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `spent`: the touchscreen has no code open (it lapsed, or was used), so it has to ask for a new one. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+      /** @description `invalid`: an empty key, or one longer than 512 characters. The code is still open. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+    };
+  };
+  getSetupLocation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Whether it seems to be in the US. */
+      200: {
+        headers: {
+          /** @description Always `no-store`, so nothing keeps the answer. */
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupLocated"];
+        };
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `not_at_step`: the setup isn't at `location`. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+    };
+  };
+  setupPostcodesNear: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NearPostcodesRequest"];
+      };
+    };
+    responses: {
+      /** @description The postcodes near the phone, possibly none. */
+      200: {
+        headers: {
+          /** @description Always `no-store`, so nothing keeps the answer. */
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NearbyPostcode"][];
+        };
+      };
+      /** @description A body that isn't an object, or a POST that isn't JSON (`Content-Type: application/json`) from the settings site itself. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `not_at_step`: the setup isn't at `location`. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+      /** @description `no_position`: the latitude and longitude sent aren't a position. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+    };
+  };
+  findSetupPostcode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetupPostcodeRequest"];
+      };
+    };
+    responses: {
+      /** @description The postcode and the stops near it, and what was saved with none near. */
+      200: {
+        headers: {
+          /** @description Always `no-store`, so nothing keeps the answer. */
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupPostcodeAnswer"];
+        };
+      };
+      /** @description A body that isn't a SetupPostcodeRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings site itself. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `not_at_step`: the setup isn't at `location`. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+      /** @description `not_a_postcode`: not shaped like a postcode or ZIP code. `unknown`: shaped like one, but there is none such. `unavailable`: the lookup can't be asked just now. Each with `us`, for what to call it. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+    };
+  };
+  saveSetupLocation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetupSaveRequest"];
+      };
+    };
+    responses: {
+      /** @description What was saved. */
+      200: {
+        headers: {
+          /** @description Always `no-store`, so nothing keeps the answer. */
+          "Cache-Control"?: "no-store";
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupSaved"];
+        };
+      };
+      /** @description A body that isn't a SetupSaveRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings site itself. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device, or not one of the signed-in person's. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description `not_at_step`: the setup isn't at `location`. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+      /** @description `not_a_postcode`: the postcode isn't one. `unavailable`: it couldn't be saved just now. Nothing was saved. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SetupError"];
+        };
+      };
+    };
+  };
+  skipSetupLocation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmptyRequest"];
+      };
+    };
+    responses: {
+      /** @description Skipped. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A body that isn't an EmptyRequest, or a POST that isn't JSON (`Content-Type: application/json`) from the settings site itself. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No login. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description No such device, or not one of the signed-in person's. */
       404: {

@@ -452,6 +452,121 @@ def test_a_touchscreens_setup_is_one_step_that_it_and_the_phone_both_show() -> N
     assert check("SetupStatus", TOUCHSCREEN["setup_done"]).step == "done"
 
 
+WIZARD = fixtures.load("setup_wizard.json")
+
+
+def test_the_phone_wizards_bundle_is_ready_at_an_address_or_says_why_not() -> None:
+    check_schema("DeviceId", WIZARD["device_id"])
+    ready = check("SetupWizardStatus", WIZARD["wizard_ready"])
+    assert ready.state == "ready"
+    # A path on the settings site, for this touchscreen: never another site's address.
+    assert ready.url is not None
+    assert ready.url.startswith("/wizard/")
+    assert ready.url.endswith(f"?device={WIZARD['device_id']}")
+    for state in ("fetching", "failed", "none"):
+        status = check("SetupWizardStatus", WIZARD[f"wizard_{state}"])
+        assert status.state == state
+        assert status.url is None
+    # A POST that says nothing still sends a body.
+    check("EmptyRequest", WIZARD["empty"])
+    jsonschema = pytest.importorskip("jsonschema")
+    for wrong in ({}, {"state": "missing"}, {"state": "ready", "url": ""}):
+        with pytest.raises(jsonschema.ValidationError):
+            check_schema("SetupWizardStatus", wrong)
+    with pytest.raises(jsonschema.ValidationError):
+        check_schema("EmptyRequest", {"retry": True})
+
+
+def test_the_phone_wizards_spotify_and_soloist_steps() -> None:
+    target = check("SetupSpotifyTarget", WIZARD["spotify_target"])
+    # The sign-in a touchscreen's setup shows (touchscreen.json), as the settings site's own page for it.
+    assert target.url == f"/spotify/sign-in?id={TOUCHSCREEN['spotify_sign_in']['id']}"
+    assert check("SetupSpotifyTarget", WIZARD["spotify_waiting"]).url is None
+    assert check("SetupSoloistKeyRequest", WIZARD["soloist_key"]).api_key
+    jsonschema = pytest.importorskip("jsonschema")
+    # Nowhere to go yet is said, as null, and never left out.
+    with pytest.raises(jsonschema.ValidationError):
+        check_schema("SetupSpotifyTarget", {})
+    with pytest.raises(jsonschema.ValidationError):
+        check_schema("SetupSoloistKeyRequest", {})
+
+
+def test_the_phone_wizards_location_step_offers_postcodes_then_stops_then_saves() -> None:
+    assert check("SetupLocated", WIZARD["located"]).us is False
+    # The postcodes near the phone are asked for and answered as nearPostcodes' are (locate.json).
+    check("NearPostcodesRequest", LOCATE["near_postcodes_request"])
+    assert check("SetupPostcodeRequest", WIZARD["postcode_request"]).postcode == LOCATE["postcode_query"]
+
+    # The postcode as lookupPostcode answers it, and the stops near it as stopsNear does, stations apart from the rest.
+    london = WIZARD["london_stops"]
+    assert london["postcode"] == LOCATE["postcode"]
+    assert london["postcode"]["postcode"] == LOCATE["near_postcodes"][0]["postcode"]
+    assert london["stations"] + london["bus_stops"] == sorted(
+        LOCATE["stops_near"], key=lambda stop: stop["mode"] != "tube"
+    )
+    for city in ("london", "new_york", "los_angeles"):
+        stops = check("SetupPostcodeAnswer", WIZARD[f"{city}_stops"])
+        assert stops.saved is None
+        assert stops.stations
+        assert all(station.mode in {"tube", "subway", "metro"} for station in stops.stations)
+        assert all(stop.mode not in {"tube", "subway", "metro"} for stop in stops.bus_stops)
+        for offered in (stops.stations, stops.bus_stops):
+            assert [stop.distance for stop in offered] == sorted(stop.distance for stop in offered)
+    # Whose they are says how the wizard draws them: New York's subway has no bus stops, LA Metro's are credited.
+    assert {stop["source"] for stop in WIZARD["new_york_stops"]["stations"]} == {"mta"}
+    assert WIZARD["new_york_stops"]["bus_stops"] == []
+    los_angeles = WIZARD["los_angeles_stops"]
+    assert {stop["source"] for stop in los_angeles["stations"] + los_angeles["bus_stops"]} == {"lametro"}
+
+    # With no stop near, the postcode is saved there and then, and the answer says what was set.
+    at_once = check("SetupPostcodeAnswer", WIZARD["saved_at_once"])
+    assert at_once.stations == []
+    assert at_once.bus_stops == []
+    assert at_once.saved is not None
+    assert at_once.saved.postcode == at_once.postcode.postcode
+    assert at_once.saved.stop_count == 0
+
+    # The save sends back what was found, with the stops ticked: each the `value` of a result that was offered.
+    request = check("SetupSaveRequest", WIZARD["save_request"])
+    assert request.postcode == london["postcode"]["postcode"]
+    assert (request.latitude, request.longitude) == (london["postcode"]["latitude"], london["postcode"]["longitude"])
+    offered = [stop["value"] for stop in london["stations"] + london["bus_stops"]]
+    assert WIZARD["save_request"]["stops"]
+    assert all(stop in offered for stop in WIZARD["save_request"]["stops"])
+    saved = check("SetupSaved", WIZARD["saved"])
+    assert saved.postcode == request.postcode
+    assert saved.stop_count == len(WIZARD["save_request"]["stops"])
+    # A save may send no position, or none that is one, and no stops: the postcode alone is saved.
+    check_schema("SetupSaveRequest", {"postcode": "SE17 2PU"})
+    check_schema("SetupSaveRequest", {"postcode": "SE17 2PU", "latitude": None, "longitude": None, "stops": []})
+
+    jsonschema = pytest.importorskip("jsonschema")
+    for wrong in (
+        {"postcode": london["postcode"], "stations": [], "bus_stops": []},
+        {**london, "stations": [{"id": "940GZZLUKNG", "name": "Kennington"}]},
+        {**london, "saved": {"postcode": "SE17 2PU", "stop_count": 0}},
+        {**london, "us": False},
+    ):
+        with pytest.raises(jsonschema.ValidationError):
+            check_schema("SetupPostcodeAnswer", wrong)
+    with pytest.raises(jsonschema.ValidationError):
+        check_schema("SetupSaveRequest", {"postcode": "SE17 2PU", "stops": ["940GZZLUKNG"]})
+
+
+def test_the_phone_wizards_refusals_are_codes_it_words_itself() -> None:
+    codes = contract()["$defs"]["SetupError"]["properties"]["error"]["enum"]
+    # Every code has its example, with the status it comes with.
+    assert sorted(WIZARD["errors"]) == sorted(codes)
+    for code, refusal in WIZARD["errors"].items():
+        assert check("SetupError", refusal["body"]).error == code
+        assert refusal["status"] in {409, 422}
+    assert {code for code, refusal in WIZARD["errors"].items() if refusal["status"] == 409} == {"not_at_step", "spent"}
+    jsonschema = pytest.importorskip("jsonschema")
+    for wrong in ({}, {"error": "busy"}, {"error": "unknown", "us": "yes"}):
+        with pytest.raises(jsonschema.ValidationError):
+            check_schema("SetupError", wrong)
+
+
 def test_a_setups_steps_come_in_their_order_and_a_report_may_say_nothing() -> None:
     jsonschema = pytest.importorskip("jsonschema")
     assert contract()["$defs"]["SetupStep"]["enum"] == [

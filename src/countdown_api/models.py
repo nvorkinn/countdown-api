@@ -1392,6 +1392,13 @@ class DeviceRegistration(BaseModel):
     )
 
 
+EmptyRequest = dict[str, Any]
+"""The body of a POST that says nothing (retrySetupWizard, setupSpotifySignIn, skipSetupLocation):
+`{}`. Sent all the same, as JSON, because the settings site takes a POST from its own pages only as
+JSON.
+"""
+
+
 Layout = Literal[
     "classic",
     "masthead",
@@ -1890,6 +1897,96 @@ secret can't.
 """
 
 
+class SetupError(BaseModel):
+    """The ``SetupError`` object.
+
+    Why one of the phone wizard's calls was refused (a 409 or 422 of the /device/{device_id}/setup/api
+    routes), as a code the wizard words itself.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    error: Literal["not_at_step", "invalid", "spent", "no_position", "not_a_postcode", "unknown", "unavailable"] = (
+        Field(
+            description=(
+                "`not_at_step`: the setup isn't at the call's step, and getSetup says where it is. The others are each "
+                "explained with the route that answers them."
+            ),
+        )
+    )
+    us: bool | None = Field(
+        default=None,
+        description="With findSetupPostcode's errors, whether what was typed is shaped like a US ZIP code.",
+    )
+
+
+class SetupLocated(BaseModel):
+    """Whether a touchscreen being set up seems to be in the US (getSetupLocation)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    us: bool = Field(description="True where a postcode is a ZIP code.")
+
+
+class SetupSaved(BaseModel):
+    """The ``SetupSaved`` object.
+
+    What a setup's location step set (saveSetupLocation, SetupPostcodeAnswer), for the wizard to say.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    postcode: Annotated[str, Field(min_length=1)] = Field(description="The postcode as saved, in its canonical form.")
+    place: str | None = Field(
+        description=(
+            "The town or city the weather is now for; null when it stayed as it was (no position, or none found there)."
+        ),
+    )
+    stop_count: Annotated[int, Field(ge=0)] = Field(description="How many stops were saved.")
+
+
+class SetupPostcodeAnswer(BaseModel):
+    """What findSetupPostcode answers: the postcode found, and the stops near it to offer.
+
+    With none near, the postcode was saved at once and `saved` says what was set; otherwise `saved` is
+    null.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    postcode: Postcode = Field(
+        description=(
+            "Where a postcode is, in the fields of postcodes.io's /postcodes/{postcode} the notice board uses. A "
+            "Norwegian postcode's is made from Kartverket's address search in the same fields: its first address's "
+            "point, Norway as its country, and its municipality as its admin_district. A US ZIP code's likewise: its "
+            "centre, United States as its country, and its county as its admin_district."
+        ),
+    )
+    stations: Annotated[list[NearbyStopResult], Field(max_length=5)] = Field(
+        description=(
+            "The stations near it, nearest first: the Tube's, New York's subway's or LA Metro Rail's (`mode` tube, "
+            "subway or metro)."
+        ),
+    )
+    bus_stops: Annotated[list[NearbyStopResult], Field(max_length=5)] = Field(
+        description="The other stops near it, nearest first, which the wizard lists as bus stops.",
+    )
+    saved: SetupSaved | None
+
+
+class SetupPostcodeRequest(BaseModel):
+    """What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    postcode: str = Field(
+        description=(
+            "As picked or typed, in any spacing or case. One that isn't a postcode is refused as `not_a_postcode` "
+            "(SetupError), not as a malformed body."
+        ),
+    )
+
+
 class SpotifySignInRequest(BaseModel):
     """The ``SpotifySignInRequest`` object.
 
@@ -1941,6 +2038,65 @@ class SetupReport(BaseModel):
     finished: bool | None = Field(
         default=None,
         description="Whether it has finished its setup; once true the step is `done` whatever else is reported.",
+    )
+
+
+class SetupSaveRequest(BaseModel):
+    """The ``SetupSaveRequest`` object.
+
+    What saveSetupLocation takes: the postcode findSetupPostcode found, its position, and the stops
+    ticked.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    postcode: str = Field(description="As findSetupPostcode answered it (Postcode's `postcode`).")
+    latitude: float | None = Field(
+        default=None,
+        description=(
+            "The postcode's position, for the weather's place. Left out, null or not a position, the postcode is saved"
+            " and the weather's place stays as it was."
+        ),
+    )
+    longitude: float | None = None
+    stops: Annotated[list[DepartureStop], Field(max_length=10)] | None = Field(
+        default=None,
+        description=(
+            "The stations and bus stops ticked, each the `value` of its result (NearbyStopResult), in the config's own"
+            " shape. With none, the touchscreen's stops stay as they were."
+        ),
+    )
+
+
+class SetupSoloistKeyRequest(BaseModel):
+    """The ``SetupSoloistKeyRequest`` object.
+
+    What saveSetupSoloistKey takes: the Soloist API key the touchscreen's first person pasted.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    api_key: str = Field(
+        description=(
+            "The key as pasted; the server trims it. An empty one, or one longer than 512 characters, is refused as "
+            "`invalid` (SetupError), not as a malformed body."
+        ),
+    )
+
+
+class SetupSpotifyTarget(BaseModel):
+    """The ``SetupSpotifyTarget`` object.
+
+    Where the phone goes to sign in to Spotify at a setup's `spotify` step (setupSpotifySignIn).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    url: Annotated[str, Field(min_length=1)] | None = Field(
+        description=(
+            "The sign-in's address on the settings site, as a path (`/spotify/sign-in?id=<id>`, spotifySignInPage); "
+            "null while there is nowhere to go yet."
+        ),
     )
 
 
@@ -2001,6 +2157,32 @@ class SetupStatus(BaseModel):
         description=(
             "The name the touchscreen's Soloist goes by in Spotify, as it reported it, for the phone to say which "
             "device to pick."
+        ),
+    )
+
+
+class SetupWizardStatus(BaseModel):
+    """The ``SetupWizardStatus`` object.
+
+    How the phone wizard bundle for the release a touchscreen runs stands (getSetupWizard,
+    retrySetupWizard).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    state: Literal["ready", "fetching", "failed", "none"] = Field(
+        description=(
+            "`ready`: unpacked, and the phone can go to `url`. `fetching`: being downloaded, checked and unpacked; ask"
+            " again. `failed`: the download or the check of its attestation failed, and retrySetupWizard tries again. "
+            "`none`: the server knows no release for the touchscreen (its pairing code carried no version, or not a "
+            "release's), so there is no bundle to fetch until it is updated and paired again."
+        ),
+    )
+    url: Annotated[str, Field(min_length=1)] | None = Field(
+        default=None,
+        description=(
+            "When `ready`, the wizard's address on the settings site for this touchscreen, as a path "
+            "(`/wizard/<release>/?device=<device id>`)."
         ),
     )
 
