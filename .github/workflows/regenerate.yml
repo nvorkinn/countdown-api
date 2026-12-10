@@ -37,6 +37,8 @@ jobs:
           # it needs Contents read and write on this repository too.
           token: ${{ secrets.COUNTDOWN_API_BUMP_TOKEN || secrets.GITHUB_TOKEN }}
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version-file: .tool-versions
       - uses: actions/setup-node@v7
         with:
           node-version: 26
