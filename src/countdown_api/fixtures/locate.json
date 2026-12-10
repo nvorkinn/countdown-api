@@ -1,5 +1,5 @@
 {
-  "about": "A setup's location step, as the server answers it. `near_postcodes`, what POST /api/postcodes/near answers for the position a phone found for itself (`near_postcodes_request`), in Walworth (south London): the UK postcodes nearest it, nearest first (postcodes.io). `postcode`, what GET /api/postcodes/lookup answers for a postcode the owner typed (`postcode_query`, in any case and spacing), in its canonical form. `stops_near`, what GET /api/stops/near answers for that postcode's position (`near_query`): TfL's stops near it, nearest first, each as searchStops answers a stop with its distance in metres (the first few of the answer). The store contract's canonical example (countdown-api's countdown_api/fixtures), which every consumer's tests read: change it there.",
+  "about": "A setup's location step, as the server answers it. `near_postcodes`, what POST /api/postcodes/near answers for the position a phone found for itself (`near_postcodes_request`), in Walworth (south London): the UK postcodes nearest it, nearest first (postcodes.io). `postcode`, what GET /api/postcodes/lookup answers for a postcode the owner typed (`postcode_query`, in any case and spacing), in its canonical form. `stops_near`, what GET /api/stops/near answers for that postcode's position (`near_query`): TfL's stops near it, nearest first, each as searchStops answers a stop with its distance in metres (the first few of the answer), named and subtitled in the server's words: a Tube station without TfL's \"Underground Station\", a bus stop's subtitle with its first six routes and how many more. The store contract's canonical example (countdown-api's countdown_api/fixtures), which every consumer's tests read: change it there.",
   "near_postcodes_request": {
     "latitude": 51.48471,
     "longitude": -0.09192,
@@ -75,7 +75,7 @@
     {
       "id": "490014501M",
       "name": "Westmoreland Road",
-      "subtitle": "Stop M • 12, 68, 148, 171, 176, 468, N68, N89, N171",
+      "subtitle": "Stop M • 12, 68, 148, 171, 176, 468 (+3 more)",
       "indent": false,
       "value": {
         "source": "tfl",
@@ -106,8 +106,8 @@
     },
     {
       "id": "940GZZLUKNG",
-      "name": "Kennington Underground Station",
-      "subtitle": "Northern",
+      "name": "Kennington",
+      "subtitle": "Underground • Northern",
       "indent": false,
       "value": {
         "source": "tfl",
@@ -122,8 +122,8 @@
     },
     {
       "id": "940GZZLUEAC",
-      "name": "Elephant & Castle Underground Station",
-      "subtitle": "Bakerloo, Northern",
+      "name": "Elephant & Castle",
+      "subtitle": "Underground • Bakerloo, Northern",
       "indent": false,
       "value": {
         "source": "tfl",
