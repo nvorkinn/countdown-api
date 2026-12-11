@@ -2158,7 +2158,11 @@ class SetupPostcodeAnswer(BaseModel):
 
 
 class SetupPostcodeRequest(BaseModel):
-    """What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed."""
+    """The ``SetupPostcodeRequest`` object.
+
+    What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed, and the phone's
+    position when they picked it, for a postcode saved at once.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -2166,6 +2170,16 @@ class SetupPostcodeRequest(BaseModel):
         description=(
             "As picked or typed, in any spacing or case. One that isn't a postcode is refused as `not_a_postcode` "
             "(SetupError), not as a malformed body."
+        ),
+    )
+    phone_position: BikePosition | None = Field(
+        default=None,
+        description=(
+            "Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one "
+            "setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is"
+            " closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be "
+            "somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share "
+            "position instead. One that isn't a position is taken as none."
         ),
     )
 
@@ -2242,8 +2256,8 @@ class SetupReport(BaseModel):
 class SetupSaveRequest(BaseModel):
     """The ``SetupSaveRequest`` object.
 
-    What saveSetupLocation takes: the postcode findSetupPostcode found, its position, and the stops
-    ticked.
+    What saveSetupLocation takes: the postcode findSetupPostcode found, its position, the phone's
+    position when the postcode is one offered near it, and the stops ticked.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -2257,6 +2271,16 @@ class SetupSaveRequest(BaseModel):
         ),
     )
     longitude: float | None = None
+    phone_position: BikePosition | None = Field(
+        default=None,
+        description=(
+            "Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one "
+            "setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is"
+            " closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be "
+            "somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share "
+            "position instead. One that isn't a position is taken as none."
+        ),
+    )
     stops: Annotated[list[DepartureStop], Field(max_length=10)] | None = Field(
         default=None,
         description=(
@@ -2584,9 +2608,10 @@ class TouchscreenBikes(BaseModel):
     """The ``TouchscreenBikes`` object.
 
     A touchscreen's bike share, as its owner set it: whether the bikes card and the Bikes tab show, and
-    the position they're around, usually the home's front door, which the setup's location step or the
-    settings site's map sets. Both show only while it's on and it has a position; the card goes in the
-    departure boards' carousel, after the stops.
+    the position they're around, usually the home's front door: the setup's location step sets it (the
+    phone's own position, or the postcode's when the owner typed one), and the settings site's map can
+    move it. Both show only while it's on and it has a position; the card goes in the departure boards'
+    carousel, after the stops.
     """
 
     enabled: bool = Field(default=True, description="Whether the card and the tab show. Left out is on.")

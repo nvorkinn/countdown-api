@@ -917,7 +917,7 @@ export interface paths {
     put?: never;
     /**
      * The stations and stops near the postcode picked or typed, or the postcode saved with none near.
-     * @description Finds the UK or Norwegian postcode or US ZIP code the owner picked or typed, as lookupPostcode answers it (Postcode), and the stations and bus stops near it for them to tick, each as stopsNear answers a stop (NearbyStopResult): the wizard draws them, in their lines' colours. With no stop near, there is nothing to tick: the postcode is saved at once, as saveSetupLocation saves it, the step ends, and `saved` says what was set.
+     * @description Finds the UK or Norwegian postcode or US ZIP code the owner picked or typed, as lookupPostcode answers it (Postcode), and the stations and bus stops near it for them to tick, each as stopsNear answers a stop (NearbyStopResult): the wizard draws them, in their lines' colours. With no stop near, there is nothing to tick: the postcode is saved at once, as saveSetupLocation saves it (the bike-share position too: the phone's, else the postcode's), the step ends, and `saved` says what was set.
      */
     post: operations["findSetupPostcode"];
     delete?: never;
@@ -937,7 +937,7 @@ export interface paths {
     put?: never;
     /**
      * Save where the touchscreen is and the stops ticked, which ends the location step.
-     * @description Saves the postcode in the touchscreen's config, the town or city at its position as the weather's place (left as it was with no position, or when none is found), and the stops ticked as the ones it shows departures from. Answers what was set, for the wizard to say.
+     * @description Saves the postcode in the touchscreen's config, the town or city at its position as the weather's place (left as it was with no position, or when none is found), and the stops ticked as the ones it shows departures from. Also saves where its bike share is around (its config's bikes.position, replacing any it had): the phone's own position when the request has one, else the postcode's, else it stays as it was. Bike share's on or off stays as it was, which with no bike-share section yet is on. Answers what was set, for the wizard to say.
      */
     post: operations["saveSetupLocation"];
     delete?: never;
@@ -1668,7 +1668,7 @@ export interface components {
       /** @description The name to show instead of Home Assistant's own; left out is Home Assistant's. */
       name?: string;
     };
-    /** @description A touchscreen's bike share, as its owner set it: whether the bikes card and the Bikes tab show, and the position they're around, usually the home's front door, which the setup's location step or the settings site's map sets. Both show only while it's on and it has a position; the card goes in the departure boards' carousel, after the stops. */
+    /** @description A touchscreen's bike share, as its owner set it: whether the bikes card and the Bikes tab show, and the position they're around, usually the home's front door: the setup's location step sets it (the phone's own position, or the postcode's when the owner typed one), and the settings site's map can move it. Both show only while it's on and it has a position; the card goes in the departure boards' carousel, after the stops. */
     TouchscreenBikes: {
       /**
        * @description Whether the card and the tab show. Left out is on.
@@ -1954,10 +1954,12 @@ export interface components {
       /** @description True where a postcode is a ZIP code. */
       us: boolean;
     };
-    /** @description What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed. */
+    /** @description What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed, and the phone's position when they picked it, for a postcode saved at once. */
     SetupPostcodeRequest: {
       /** @description As picked or typed, in any spacing or case. One that isn't a postcode is refused as `not_a_postcode` (SetupError), not as a malformed body. */
       postcode: string;
+      /** @description Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share position instead. One that isn't a position is taken as none. */
+      phone_position?: components["schemas"]["BikePosition"] | null;
     };
     /** @description What a setup's location step set (saveSetupLocation, SetupPostcodeAnswer), for the wizard to say. */
     SetupSaved: {
@@ -1977,13 +1979,15 @@ export interface components {
       bus_stops: components["schemas"]["NearbyStopResult"][];
       saved: components["schemas"]["SetupSaved"] | null;
     };
-    /** @description What saveSetupLocation takes: the postcode findSetupPostcode found, its position, and the stops ticked. */
+    /** @description What saveSetupLocation takes: the postcode findSetupPostcode found, its position, the phone's position when the postcode is one offered near it, and the stops ticked. */
     SetupSaveRequest: {
       /** @description As findSetupPostcode answered it (Postcode's `postcode`). */
       postcode: string;
       /** @description The postcode's position, for the weather's place. Left out, null or not a position, the postcode is saved and the weather's place stays as it was. */
       latitude?: number | null;
       longitude?: number | null;
+      /** @description Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share position instead. One that isn't a position is taken as none. */
+      phone_position?: components["schemas"]["BikePosition"] | null;
       /** @description The stations and bus stops ticked, each the `value` of its result (NearbyStopResult), in the config's own shape. With none, the touchscreen's stops stay as they were. */
       stops?: components["schemas"]["DepartureStop"][];
     };

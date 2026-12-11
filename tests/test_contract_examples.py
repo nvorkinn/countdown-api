@@ -530,6 +530,16 @@ def test_the_phone_wizards_location_step_offers_postcodes_then_stops_then_saves(
     request = check("SetupSaveRequest", WIZARD["save_request"])
     assert request.postcode == london["postcode"]["postcode"]
     assert (request.latitude, request.longitude) == (london["postcode"]["latitude"], london["postcode"]["longitude"])
+    # It was offered near the phone, so the phone's own position goes with it, for the bike share; a typed one has none.
+    assert request.postcode in [near["postcode"] for near in LOCATE["near_postcodes"]]
+    assert request.phone_position is not None
+    phone = LOCATE["near_postcodes_request"]
+    found = request.phone_position
+    assert (found.latitude, found.longitude) == (phone["latitude"], phone["longitude"])
+    assert "phone_position" not in WIZARD["postcode_request"]
+    picked = {"postcode": "SE17 2PU", "phone_position": WIZARD["save_request"]["phone_position"]}
+    check_schema("SetupPostcodeRequest", picked)
+    check_schema("SetupPostcodeRequest", {"postcode": "SE17 2PU", "phone_position": None})
     offered = [stop["value"] for stop in london["stations"] + london["bus_stops"]]
     assert WIZARD["save_request"]["stops"]
     assert all(stop in offered for stop in WIZARD["save_request"]["stops"])
@@ -551,6 +561,11 @@ def test_the_phone_wizards_location_step_offers_postcodes_then_stops_then_saves(
             check_schema("SetupPostcodeAnswer", wrong)
     with pytest.raises(jsonschema.ValidationError):
         check_schema("SetupSaveRequest", {"postcode": "SE17 2PU", "stops": ["940GZZLUKNG"]})
+    # The phone's position is a whole one, both degrees: the server takes one that isn't as none.
+    for request in ("SetupSaveRequest", "SetupPostcodeRequest"):
+        for wrong in ({"latitude": 51.48471}, {"latitude": 91, "longitude": 0}, [51.48471, -0.09192]):
+            with pytest.raises(jsonschema.ValidationError):
+                check_schema(request, {"postcode": "SE17 2PU", "phone_position": wrong})
 
 
 def test_the_phone_wizards_refusals_are_codes_it_words_itself() -> None:
