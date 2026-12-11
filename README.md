@@ -50,6 +50,7 @@ device, and reading and saving a device's config. A device is an e-paper screen 
 | `v1:notices:nws:<place>` | string, JSON | `StoredNwsAlerts` | 1,800 s | countdown's NWS provider | the notice board, the broker's `getNotices` |
 | `v1:notices:mta-alerts` | string, JSON | `StoredMtaAlerts` | 600 s | countdown's MTA alerts provider | the notice board, the broker's `getNotices` |
 | `v1:bins:<sha1 of the address>` | string, JSON | `StoredBinCollections` | 129,600 s | countdown's bins provider | the notice board, the broker's `getNotices` |
+| `v1:bikes:<position>` | string, JSON | `StoredBikes` | 180 s | the bike-share provider | the bikes card and Bikes tab, through the broker's `getBikes` |
 
 `store.yaml` says more about each (its `keys`), and about the subscription sources (`sources`). The schemas (its
 `$defs`) are JSON Schema 2020-12. The values that are the upstream service's own answer (Glowmarkt's readings,
@@ -92,6 +93,7 @@ its SHA1 (what `EVALSHA` calls it by) is the same everywhere.
 | `GET /api/devices/weather` | | `DeviceWeather` | the forecast for the device's weather place, as the store has it (`v1:weather:<key>`), and its backgrounds so far (`v1:background:<key>`) |
 | `GET /api/backgrounds/{digest}` | | a WebP (`BackgroundImage`), cached immutably | a weather panel background by its SHA-256, with no secret, as a screen loads it as a plain image |
 | `GET /api/devices/arrivals` | | `DeviceArrivals` | the departures from each of the device's stops, in its order, as the store has them (`v1:departures:<stop id>`) |
+| `GET /api/devices/bikes` | | `DeviceBikes` | the shared bikes and scooters within 1,000 m of the touchscreen's bike-share position (its config's `bikes`), as the store has them (`v1:bikes:<position>`): docking stations and dockless vehicles from any GBFS system, nearest first; null with bike share off or no position set |
 | `GET /api/devices/notices` | | `DeviceNotices` | what the store has for the device's notice board (TfL, the Met Office, the Environment Agency's flood warnings, bank holidays, MET Norway's warnings covering a Norwegian postcode, the National Weather Service's alerts at a US ZIP code, the MTA's subway alerts about its stations and their lines, and its owner's parcels when switched on) and every Tube line's status, as each provider stored it |
 | `GET /api/devices/clips/recipients` | | `ClipRecipients` | the touchscreens a clip can be sent to: every other paired touchscreen, by name |
 | `POST /api/devices/clips` | `ClipUpload`, a multipart form | `ClipSent` (201); 400, 413, 502 | a voice or video clip (WebM, at most 60 s and 20 MB) sent to one or more of them, each of which has it in its inbox for 7 days |

@@ -1,0 +1,202 @@
+{
+  "about": "What getBikes answers two New York touchscreens. The first has bike share on at 40.75803,-73.98547, which rounds to the Midtown position in bikes.json, so its answer is that value as stored. The second has bike share on but no position set yet, so it gets null.",
+  "devices": [
+    {
+      "device_id": "0a1b2c3d4e70",
+      "bikes_config": {
+        "enabled": true,
+        "position": {
+          "latitude": 40.75803,
+          "longitude": -73.98547
+        }
+      },
+      "answer": {
+        "bikes": {
+          "fetched_at": "2026-12-11T18:00:00Z",
+          "position": {
+            "latitude": 40.758,
+            "longitude": -73.9855
+          },
+          "systems": [
+            {
+              "id": "lyft_nyc",
+              "name": "Citi Bike",
+              "operator": "Lyft",
+              "attribution": null
+            },
+            {
+              "id": "lime_new_york",
+              "name": "Lime",
+              "operator": "Lime",
+              "attribution": "Data: Lime"
+            }
+          ],
+          "stations": [
+            {
+              "system_id": "lyft_nyc",
+              "id": "66db6387-0aca-11e7-82f6-3863bb44ef7c",
+              "name": "W 45 St & 8 Ave",
+              "latitude": 40.75929,
+              "longitude": -73.9886,
+              "distance": 298,
+              "capacity": 39,
+              "available": {
+                "bike": 6,
+                "ebike": 2,
+                "scooter": 0,
+                "cargo_bike": 0,
+                "moped": 0,
+                "other": 0
+              },
+              "docks_available": 30,
+              "renting": true,
+              "returning": true,
+              "reported_at": "2026-12-11T17:59:20Z"
+            },
+            {
+              "system_id": "lyft_nyc",
+              "id": "66dc0e99-0aca-11e7-82f6-3863bb44ef7c",
+              "name": "Broadway & W 41 St",
+              "latitude": 40.75514,
+              "longitude": -73.98658,
+              "distance": 331,
+              "capacity": 51,
+              "available": {
+                "bike": 0,
+                "ebike": 1,
+                "scooter": 0,
+                "cargo_bike": 0,
+                "moped": 0,
+                "other": 0
+              },
+              "docks_available": 49,
+              "renting": true,
+              "returning": true,
+              "reported_at": "2026-12-11T17:59:20Z"
+            },
+            {
+              "system_id": "lyft_nyc",
+              "id": "66db237e-0aca-11e7-82f6-3863bb44ef7c",
+              "name": "W 43 St & 6 Ave",
+              "latitude": 40.75527,
+              "longitude": -73.98317,
+              "distance": 361,
+              "capacity": 47,
+              "available": {
+                "bike": 12,
+                "ebike": 4,
+                "scooter": 0,
+                "cargo_bike": 0,
+                "moped": 0,
+                "other": 0
+              },
+              "docks_available": 30,
+              "renting": true,
+              "returning": true,
+              "reported_at": "2026-12-11T17:59:20Z"
+            },
+            {
+              "system_id": "lyft_nyc",
+              "id": "66dbc420-0aca-11e7-82f6-3863bb44ef7c",
+              "name": "W 41 St & 8 Ave",
+              "latitude": 40.75641,
+              "longitude": -73.99003,
+              "distance": 421,
+              "capacity": 59,
+              "available": {
+                "bike": 9,
+                "ebike": 3,
+                "scooter": 0,
+                "cargo_bike": 0,
+                "moped": 0,
+                "other": 0
+              },
+              "docks_available": 45,
+              "renting": true,
+              "returning": true,
+              "reported_at": "2026-12-11T17:59:20Z"
+            },
+            {
+              "system_id": "lyft_nyc",
+              "id": "66dd45b0-0aca-11e7-82f6-3863bb44ef7c",
+              "name": "W 49 St & 8 Ave",
+              "latitude": 40.76227,
+              "longitude": -73.98788,
+              "distance": 515,
+              "capacity": 31,
+              "available": {
+                "bike": 0,
+                "ebike": 0,
+                "scooter": 0,
+                "cargo_bike": 0,
+                "moped": 0,
+                "other": 0
+              },
+              "docks_available": 31,
+              "renting": true,
+              "returning": true,
+              "reported_at": "2026-12-11T17:59:20Z"
+            },
+            {
+              "system_id": "lyft_nyc",
+              "id": "66db9aa6-0aca-11e7-82f6-3863bb44ef7c",
+              "name": "8 Ave & W 52 St",
+              "latitude": 40.7637,
+              "longitude": -73.98568,
+              "distance": 634,
+              "capacity": 33,
+              "available": {
+                "bike": 3,
+                "ebike": 0,
+                "scooter": 0,
+                "cargo_bike": 0,
+                "moped": 0,
+                "other": 0
+              },
+              "docks_available": 0,
+              "renting": true,
+              "returning": false,
+              "reported_at": "2026-12-11T17:59:20Z"
+            }
+          ],
+          "vehicles": [
+            {
+              "system_id": "lime_new_york",
+              "kind": "ebike",
+              "latitude": 40.75762,
+              "longitude": -73.98512,
+              "distance": 53,
+              "range": 28400
+            },
+            {
+              "system_id": "lime_new_york",
+              "kind": "ebike",
+              "latitude": 40.7589,
+              "longitude": -73.9842,
+              "distance": 148,
+              "range": 9100
+            },
+            {
+              "system_id": "lime_new_york",
+              "kind": "ebike",
+              "latitude": 40.75981,
+              "longitude": -73.98799,
+              "distance": 291,
+              "range": 41000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "device_id": "0a1b2c3d4e71",
+      "bikes_config": {
+        "enabled": true,
+        "position": null
+      },
+      "answer": {
+        "bikes": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "about": "What the bike-share provider stores under v1:bikes:<position>, mapped from each system's GBFS feeds to one shape. In Midtown Manhattan (40.7580,-73.9855), Citi Bike's docking stations (GBFS 2.3, with classic and electric bikes) nearest first, one full with none to return to and one empty, and Lime's dockless e-bikes (GBFS 2.2), which ask for their credit. In Grünerløkka, Oslo (59.9227,10.7586), Oslo Bysykkel's stations (GBFS 2.3; Bysykkel has no e-bikes), one switched off for the night, and Voi's and Ryde's scooters, and a Voi e-bike, from Entur's mobility API (GBFS 3.0). And in Kennington, London (51.4893,-0.0997), nothing: London's schemes publish no public GBFS feed, so the position is written with no systems, stations or vehicles. Every distance is from the position, in metres. Made up, in the shape of those feeds.",
+  "ttl_s": 180,
+  "positions": [
+    {
+      "key": "v1:bikes:40.7580,-73.9855",
+      "value": {
+        "fetched_at": "2026-12-11T18:00:00Z",
+        "position": {
+          "latitude": 40.758,
+          "longitude": -73.9855
+        },
+        "systems": [
+          {
+            "id": "lyft_nyc",
+            "name": "Citi Bike",
+            "operator": "Lyft",
+            "attribution": null
+          },
+          {
+            "id": "lime_new_york",
+            "name": "Lime",
+            "operator": "Lime",
+            "attribution": "Data: Lime"
+          }
+        ],
+        "stations": [
+          {
+            "system_id": "lyft_nyc",
+            "id": "66db6387-0aca-11e7-82f6-3863bb44ef7c",
+            "name": "W 45 St & 8 Ave",
+            "latitude": 40.75929,
+            "longitude": -73.9886,
+            "distance": 298,
+            "capacity": 39,
+            "available": {
+              "bike": 6,
+              "ebike": 2,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 30,
+            "renting": true,
+            "returning": true,
+            "reported_at": "2026-12-11T17:59:20Z"
+          },
+          {
+            "system_id": "lyft_nyc",
+            "id": "66dc0e99-0aca-11e7-82f6-3863bb44ef7c",
+            "name": "Broadway & W 41 St",
+            "latitude": 40.75514,
+            "longitude": -73.98658,
+            "distance": 331,
+            "capacity": 51,
+            "available": {
+              "bike": 0,
+              "ebike": 1,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 49,
+            "renting": true,
+            "returning": true,
+            "reported_at": "2026-12-11T17:59:20Z"
+          },
+          {
+            "system_id": "lyft_nyc",
+            "id": "66db237e-0aca-11e7-82f6-3863bb44ef7c",
+            "name": "W 43 St & 6 Ave",
+            "latitude": 40.75527,
+            "longitude": -73.98317,
+            "distance": 361,
+            "capacity": 47,
+            "available": {
+              "bike": 12,
+              "ebike": 4,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 30,
+            "renting": true,
+            "returning": true,
+            "reported_at": "2026-12-11T17:59:20Z"
+          },
+          {
+            "system_id": "lyft_nyc",
+            "id": "66dbc420-0aca-11e7-82f6-3863bb44ef7c",
+            "name": "W 41 St & 8 Ave",
+            "latitude": 40.75641,
+            "longitude": -73.99003,
+            "distance": 421,
+            "capacity": 59,
+            "available": {
+              "bike": 9,
+              "ebike": 3,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 45,
+            "renting": true,
+            "returning": true,
+            "reported_at": "2026-12-11T17:59:20Z"
+          },
+          {
+            "system_id": "lyft_nyc",
+            "id": "66dd45b0-0aca-11e7-82f6-3863bb44ef7c",
+            "name": "W 49 St & 8 Ave",
+            "latitude": 40.76227,
+            "longitude": -73.98788,
+            "distance": 515,
+            "capacity": 31,
+            "available": {
+              "bike": 0,
+              "ebike": 0,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 31,
+            "renting": true,
+            "returning": true,
+            "reported_at": "2026-12-11T17:59:20Z"
+          },
+          {
+            "system_id": "lyft_nyc",
+            "id": "66db9aa6-0aca-11e7-82f6-3863bb44ef7c",
+            "name": "8 Ave & W 52 St",
+            "latitude": 40.7637,
+            "longitude": -73.98568,
+            "distance": 634,
+            "capacity": 33,
+            "available": {
+              "bike": 3,
+              "ebike": 0,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 0,
+            "renting": true,
+            "returning": false,
+            "reported_at": "2026-12-11T17:59:20Z"
+          }
+        ],
+        "vehicles": [
+          {
+            "system_id": "lime_new_york",
+            "kind": "ebike",
+            "latitude": 40.75762,
+            "longitude": -73.98512,
+            "distance": 53,
+            "range": 28400
+          },
+          {
+            "system_id": "lime_new_york",
+            "kind": "ebike",
+            "latitude": 40.7589,
+            "longitude": -73.9842,
+            "distance": 148,
+            "range": 9100
+          },
+          {
+            "system_id": "lime_new_york",
+            "kind": "ebike",
+            "latitude": 40.75981,
+            "longitude": -73.98799,
+            "distance": 291,
+            "range": 41000
+          }
+        ]
+      }
+    },
+    {
+      "key": "v1:bikes:59.9227,10.7586",
+      "value": {
+        "fetched_at": "2026-12-11T18:00:00Z",
+        "position": {
+          "latitude": 59.9227,
+          "longitude": 10.7586
+        },
+        "systems": [
+          {
+            "id": "oslobysykkel",
+            "name": "Oslo Bysykkel",
+            "operator": "UIP Oslo Bysykkel AS",
+            "attribution": null
+          },
+          {
+            "id": "voioslo",
+            "name": "Voi",
+            "operator": "Voi Technology",
+            "attribution": null
+          },
+          {
+            "id": "rydeoslo",
+            "name": "Ryde",
+            "operator": "Ryde Technology",
+            "attribution": null
+          }
+        ],
+        "stations": [
+          {
+            "system_id": "oslobysykkel",
+            "id": "437",
+            "name": "Olaf Ryes plass",
+            "latitude": 59.92262,
+            "longitude": 10.7581,
+            "distance": 29,
+            "capacity": 18,
+            "available": {
+              "bike": 7,
+              "ebike": 0,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 11,
+            "renting": true,
+            "returning": true,
+            "reported_at": "2026-12-11T17:59:41Z"
+          },
+          {
+            "system_id": "oslobysykkel",
+            "id": "421",
+            "name": "Schous plass",
+            "latitude": 59.92025,
+            "longitude": 10.76054,
+            "distance": 293,
+            "capacity": 15,
+            "available": {
+              "bike": 0,
+              "ebike": 0,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 15,
+            "renting": true,
+            "returning": true,
+            "reported_at": "2026-12-11T17:59:55Z"
+          },
+          {
+            "system_id": "oslobysykkel",
+            "id": "390",
+            "name": "Birkelunden",
+            "latitude": 59.9259,
+            "longitude": 10.76046,
+            "distance": 371,
+            "capacity": 24,
+            "available": {
+              "bike": 2,
+              "ebike": 0,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 22,
+            "renting": true,
+            "returning": true,
+            "reported_at": "2026-12-11T17:58:02Z"
+          },
+          {
+            "system_id": "oslobysykkel",
+            "id": "556",
+            "name": "Sofienbergparken nord",
+            "latitude": 59.92284,
+            "longitude": 10.76606,
+            "distance": 416,
+            "capacity": 21,
+            "available": {
+              "bike": 4,
+              "ebike": 0,
+              "scooter": 0,
+              "cargo_bike": 0,
+              "moped": 0,
+              "other": 0
+            },
+            "docks_available": 17,
+            "renting": false,
+            "returning": false,
+            "reported_at": "2026-12-11T09:14:00Z"
+          }
+        ],
+        "vehicles": [
+          {
+            "system_id": "voioslo",
+            "kind": "scooter",
+            "latitude": 59.92301,
+            "longitude": 10.75902,
+            "distance": 42,
+            "range": 14200
+          },
+          {
+            "system_id": "voioslo",
+            "kind": "scooter",
+            "latitude": 59.92188,
+            "longitude": 10.75701,
+            "distance": 127,
+            "range": 22000
+          },
+          {
+            "system_id": "rydeoslo",
+            "kind": "scooter",
+            "latitude": 59.92415,
+            "longitude": 10.75633,
+            "distance": 205,
+            "range": 31500
+          },
+          {
+            "system_id": "voioslo",
+            "kind": "ebike",
+            "latitude": 59.92102,
+            "longitude": 10.7618,
+            "distance": 258,
+            "range": 37800
+          }
+        ]
+      }
+    },
+    {
+      "key": "v1:bikes:51.4893,-0.0997",
+      "value": {
+        "fetched_at": "2026-12-11T18:00:00Z",
+        "position": {
+          "latitude": 51.4893,
+          "longitude": -0.0997
+        },
+        "systems": [],
+        "stations": [],
+        "vehicles": []
+      }
+    }
+  ]
+}

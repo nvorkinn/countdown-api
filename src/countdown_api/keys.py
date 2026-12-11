@@ -50,7 +50,26 @@ MTA = "mta"
 # platforms, the LA Metro provider reads; or LAMETRO:bus: and a bus stop's GTFS stop_id (LAMETRO:bus:3), one side of the
 # street, as Metro's bus stops have no parent stations.
 LAMETRO = "lametro"
-SOURCES = (TFL, ENTUR, WEATHER, GLOW, SPOTIFY, DEVELOPER, PARCEL, POSTCODE, BACKGROUND, ADDRESS, NRK, MTA, LAMETRO)
+# bikes: The positions the paired touchscreens with bike share on (TouchscreenBikes) show it around: each touchscreen's
+# bikes.position, latitude and longitude rounded to 4 decimal places (about 11 metres) and joined by a comma
+# ("40.7580,-73.9855", "59.9227,10.7586"), so two touchscreens in one building share a member. Never logged.
+BIKES = "bikes"
+SOURCES = (
+    TFL,
+    ENTUR,
+    WEATHER,
+    GLOW,
+    SPOTIFY,
+    DEVELOPER,
+    PARCEL,
+    POSTCODE,
+    BACKGROUND,
+    ADDRESS,
+    NRK,
+    MTA,
+    LAMETRO,
+    BIKES,
+)
 
 
 def subscription(source: str) -> str:
@@ -417,6 +436,34 @@ DEPARTURES_PREFIX = "v1:departures:"
 
 # The TTL of `v1:departures:{stop_id}`, in seconds.
 DEPARTURES_TTL_S = 120
+
+
+def bikes(position: str) -> str:
+    """Return the key `v1:bikes:{position}`.
+
+    The shared bikes and scooters within 1,000 metres of a position, from every GBFS (General Bikeshare Feed
+    Specification) system that has any there, whatever its city, operator or GBFS version, mapped to one shape: the
+    docking stations nearest first with what each has to rent and room to return, and the vehicles parked away from any
+    station (a dockless scheme's) nearest first. Which systems serve a position is the provider's own business
+    (MobilityData's systems.csv, Entur's mobility API for Norway, or its own list). A position with nothing near is
+    written too, with no systems, stations or vehicles, so "nothing near" isn't taken for "no data".
+
+    A Redis string of models.StoredBikes (json), with a TTL of 180 s.
+
+    Written by the bike-share provider, for every position in v1:sub:bikes, about once a minute (most GBFS feeds' own
+    ttl is 60 seconds). Read by the bikes card and the Bikes tab, through the broker's getBikes.
+
+    Example: countdown_api.fixtures, bikes.json.
+    """
+    return f"v1:bikes:{position}"
+
+
+# What every `v1:bikes:{position}` key starts with, for SCAN and removeprefix().
+BIKES_PREFIX = "v1:bikes:"
+
+
+# The TTL of `v1:bikes:{position}`, in seconds.
+BIKES_TTL_S = 180
 
 
 def weather(weather_key: str) -> str:

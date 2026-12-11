@@ -6,6 +6,7 @@ contract's, so a change to one that the schemas don't allow fails here, before e
 
 import hashlib
 import json
+import math
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -725,8 +726,8 @@ def test_a_touchscreen_config_from_before_its_language_is_english() -> None:
 
 def test_a_touchscreens_config_has_only_what_it_shows_itself() -> None:
     # The flat fields, whether its brightness can be set, its language, the panels it shows, its look, its screen's
-    # sleep, its parcel notices, its lights, its time zone and its update channel: no pairing code, interval, music
-    # or other integrations, which only an e-paper screen has.
+    # sleep, its parcel notices, its lights, its podcasts, its bike share, its time zone and its update channel: no
+    # pairing code, interval, music or other integrations, which only an e-paper screen has.
     assert set(models.TouchscreenConfig.model_fields) == {
         "device_id",
         "type",
@@ -746,6 +747,7 @@ def test_a_touchscreens_config_has_only_what_it_shows_itself() -> None:
         "parcels",
         "lights",
         "podcasts",
+        "bikes",
         "update_channel",
     }
     assert set(TOUCHSCREEN["config"]) == set(models.TouchscreenConfig.model_fields)
@@ -1379,3 +1381,96 @@ def test_an_admin_moves_a_touchscreen_to_another_update_channel() -> None:
             check_schema("UpdateChannelChange", body)
         with pytest.raises(ValidationError):
             check_model("UpdateChannelChange", body)
+
+
+BIKES = fixtures.load("bikes.json")
+DEVICE_BIKES = fixtures.load("device_bikes.json")
+
+
+def _member(latitude: float, longitude: float) -> str:
+    """Return a position as v1:sub:bikes has it: each degree rounded to 4 places, joined by a comma."""
+    return f"{latitude:.4f},{longitude:.4f}"
+
+
+def _metres(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Return the great-circle distance between two positions, in metres."""
+    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6_371_000 * math.asin(math.sqrt(h))
+
+
+def test_bikes_are_whats_near_a_position_under_its_key() -> None:
+    assert BIKES["ttl_s"] == keys.BIKES_TTL_S == 180
+    for entry in BIKES["positions"]:
+        stored = check("StoredBikes", entry["value"])
+        centre = (stored.position.latitude, stored.position.longitude)
+        assert entry["key"] == keys.bikes(_member(*centre))
+        # Written as its key has it, so every distance is from the key's own position.
+        assert centre == (round(centre[0], 4), round(centre[1], 4))
+        # Nearest first, within the 1,000 metres, as the crow flies (to the metre).
+        for items in (stored.stations, stored.vehicles):
+            assert [item.distance for item in items] == sorted(item.distance for item in items)
+            for item in items:
+                assert abs(_metres(centre, (item.latitude, item.longitude)) - item.distance) <= 1
+        # Every station and vehicle names a system listed, and every system listed has something here.
+        named = {item.system_id for item in (*stored.stations, *stored.vehicles)}
+        assert named == {system.id for system in stored.systems}
+        # A station's id is unique within its system.
+        assert len({(s.system_id, s.id) for s in stored.stations}) == len(stored.stations)
+        # Written back as a writer dumps it, every kind counted.
+        assert json.loads(stored.model_dump_json()) == entry["value"]
+    # Nothing near is still written, with nothing in it.
+    empty = BIKES["positions"][-1]["value"]
+    assert (empty["systems"], empty["stations"], empty["vehicles"]) == ([], [], [])
+
+
+def test_bikes_cover_docked_and_dockless_schemes_whatever_the_city() -> None:
+    nyc, oslo, _ = (check("StoredBikes", entry["value"]) for entry in BIKES["positions"])
+    # Citi Bike's stations count classic and electric bikes apart; one has none to rent, one no room to return to.
+    assert any(station.available.ebike for station in nyc.stations)
+    assert any(not any(station.available.model_dump().values()) for station in nyc.stations)
+    assert any(not station.returning and station.docks_available == 0 for station in nyc.stations)
+    # Oslo's scooters are dockless, from more than one operator; a station switched off rents and takes nothing.
+    assert {vehicle.kind for vehicle in oslo.vehicles} >= {"scooter"}
+    assert len({vehicle.system_id for vehicle in oslo.vehicles}) > 1
+    assert any(not station.renting and not station.returning for station in oslo.stations)
+    # A system whose terms ask for credit says so.
+    assert any(system.attribution for system in nyc.systems)
+
+
+def test_a_vehicle_is_one_of_the_kinds_and_a_station_counts_every_kind() -> None:
+    station = BIKES["positions"][0]["value"]["stations"][0]
+    assert set(station["available"]) == set(contract()["$defs"]["VehicleKind"]["enum"])
+    # A count left out is none.
+    assert check_model("VehicleCounts", {"bike": 2}).ebike == 0
+    vehicle = BIKES["positions"][0]["value"]["vehicles"][0]
+    jsonschema = pytest.importorskip("jsonschema")
+    for bad in ({**vehicle, "kind": "car"}, {**vehicle, "distance": 1001}):
+        with pytest.raises(jsonschema.ValidationError):
+            check_schema("BikeVehicle", bad)
+        with pytest.raises(ValidationError):
+            check_model("BikeVehicle", bad)
+
+
+def test_get_bikes_is_the_stored_value_at_the_rounded_position() -> None:
+    stored = {entry["key"]: entry["value"] for entry in BIKES["positions"]}
+    answered = 0
+    for device in DEVICE_BIKES["devices"]:
+        check("DeviceId", device["device_id"])
+        config = check("TouchscreenBikes", device["bikes_config"])
+        answer = check("DeviceBikes", device["answer"])
+        if config.enabled and config.position is not None:
+            key = keys.bikes(_member(config.position.latitude, config.position.longitude))
+            assert device["answer"]["bikes"] == stored[key]
+            answered += 1
+        else:
+            assert answer.bikes is None
+    assert 0 < answered < len(DEVICE_BIKES["devices"])
+
+
+def test_bike_share_is_off_until_set() -> None:
+    assert check_model("TouchscreenBikes", {}).enabled
+    assert check_model("TouchscreenBikes", {}).position is None
+    # A touchscreen from before bike share reads as off.
+    before = {name: value for name, value in TOUCHSCREEN["config"].items() if name != "bikes"}
+    assert check_model("TouchscreenConfig", before).bikes is None

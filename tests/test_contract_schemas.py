@@ -101,6 +101,7 @@ def test_the_routes_are_what_they_were() -> None:
         ("/api/backgrounds/{digest}", "get"),
         ("/api/devices/account", "get"),
         ("/api/devices/arrivals", "get"),
+        ("/api/devices/bikes", "get"),
         ("/api/devices/clips", "get"),
         ("/api/devices/clips", "post"),
         ("/api/devices/clips/recipients", "get"),
@@ -201,6 +202,7 @@ def test_the_keys_are_what_they_were() -> None:
         "nrk",
         "mta",
         "lametro",
+        "bikes",
     )
     assert keys.background_place("london-gb-2643743") == "v1:background-place:london-gb-2643743"
     assert keys.CONFIG_PREFIX == "v1:config:"
@@ -233,6 +235,12 @@ def test_the_keys_are_what_they_were() -> None:
     assert (keys.LOCATION_TTL_S, keys.FLOODS_TTL_S, keys.METALERTS_TTL_S) == (604_800, 1_800, 1_800)
     assert keys.bins("Thorvald Meyers gate|10|0555|Oslo") == "v1:bins:58be698a862d2efb43a9ac0b5a1749f42cd20fee"
     assert keys.BINS_TTL_S == 129_600
+
+
+def test_the_bike_share_key_is_what_it_was() -> None:
+    # A position as v1:sub:bikes has it, rounded to 4 places.
+    assert keys.bikes("40.7580,-73.9855") == "v1:bikes:40.7580,-73.9855"
+    assert keys.BIKES_TTL_S == 180
 
 
 def test_the_new_york_keys_are_what_they_were() -> None:
