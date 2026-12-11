@@ -635,6 +635,8 @@ CLIENT_RUNTIME = """\
  * - The images a screen loads itself (an `<img>` or CSS, with no secret): a URL builder too,
  *   `getBackgroundImageUrl(base, path)`.
  * - An event stream, which a device reads itself with fetch and its secret: a URL builder, `getFeedUrl(base)`.
+ * - A map archive, which a PMTiles reader reads itself in byte ranges with the device's secret: a URL builder,
+ *   `getBikesMapUrl(base)`.
  * - A multipart form (`sendClip(client, form)`) takes its file fields as a Blob and sends a FormData, a part per
  *   field and one per item of an array; and a file answered as its own bytes (`getClipMedia(client, path)`) is
  *   `data` as a Blob.
@@ -827,7 +829,8 @@ def _address_only(path: str, kinds: set[str]) -> str | None:
     """Return the doc line of a GET route a caller loads itself (a page, an image, an event stream), else None.
 
     client.ts gives such a route a URL builder, not a call: a browser opens a page, an `<img>` or CSS loads an image,
-    and a device reads an event stream with fetch itself (EventSource can't send its secret).
+    a device reads an event stream with fetch itself (EventSource can't send its secret), and a PMTiles reader reads a
+    map archive in byte ranges itself.
     """
     if kinds == {"text/html"}:
         return f"The address of the page `GET {path}`, to send a browser to."
@@ -837,6 +840,11 @@ def _address_only(path: str, kinds: set[str]) -> str | None:
         return (
             f"The address of the event stream `GET {path}`, to read with fetch and the device's secret (Authorization),"
             " which EventSource can't send."
+        )
+    if kinds == {"application/vnd.pmtiles"}:
+        return (
+            f"The address of the map archive `GET {path}`, for a PMTiles reader to read in byte ranges (Range) with the"
+            " device's secret (Authorization), which it sends as one of its own headers."
         )
     return None
 

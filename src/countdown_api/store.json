@@ -1895,6 +1895,102 @@
         "x-examples": ["device_bikes.json"]
       }
     },
+    "/api/devices/bikes/map": {
+      "get": {
+        "operationId": "getBikesMap",
+        "summary": "The map round the device's bike-share position.",
+        "description": "A PMTiles archive (spec version 3) of the streets round the device's bike-share position (its config's bikes.position, rounded as v1:sub:bikes has it), which the Bikes tab draws its map from: Protomaps' basemap (schema version 4), about 1.5 km each way, zoom 12 to 16. The broker cuts it from Protomaps' daily planet build when the position first appears in v1:sub:bikes, keeps it on disk by that position, and cuts it again monthly. A PMTiles reader reads it in byte ranges: a Range is answered with those bytes (206), one starting past the end with 416, and a request without one with the whole archive. The ETag is strong and changes only with a new cut, which a reader holding the old one starts again on. A touchscreen reads it with fetch and its secret from a page on another origin, so the answer lets that page send Authorization and Range and read ETag and Content-Range (CORS). client.ts gives it an address, not a call.",
+        "security": [
+          {
+            "deviceSecret": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "description": "One range of bytes, `bytes=<first>-<last>`, as a PMTiles reader asks; without it, the whole archive.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The whole archive, to a request without Range.",
+            "headers": {
+              "ETag": {
+                "description": "The cut's version, strong and quoted; a new cut has a new one.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Accept-Ranges": {
+                "description": "Always `bytes`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.pmtiles": {
+                "schema": {
+                  "$ref": "#/$defs/BikesMap"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "The bytes the Range asked for, up to the archive's end.",
+            "headers": {
+              "ETag": {
+                "description": "The cut's version, strong and quoted; a new cut has a new one.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Range": {
+                "description": "Which bytes these are, and the archive's size, `bytes <first>-<last>/<size>`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.pmtiles": {
+                "schema": {
+                  "$ref": "#/$defs/BikesMap"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A missing or unknown secret."
+          },
+          "404": {
+            "description": "No map to read: bike share off, no position set, or a position whose map isn't cut yet (the first cut follows a few minutes after the position is set)."
+          },
+          "409": {
+            "description": "The device isn't paired yet, so it has no config to read."
+          },
+          "416": {
+            "description": "A Range starting past the archive's end.",
+            "headers": {
+              "Content-Range": {
+                "description": "The archive's size, `bytes */<size>`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The store couldn't be reached; try again shortly."
+          }
+        }
+      }
+    },
     "/api/devices/notices": {
       "get": {
         "operationId": "getNotices",
@@ -6827,6 +6923,11 @@
         }
       },
       "required": ["bikes"]
+    },
+    "BikesMap": {
+      "type": "string",
+      "format": "binary",
+      "description": "The bytes of a PMTiles archive (spec version 3) of the streets round a bike-share position, or the range of them asked for (getBikesMap): vector tiles in Protomaps' basemap schema, version 4."
     },
     "DeviceNotices": {
       "description": "A device's notices (getNotices), as the store has them: what the notice board makes its notices from, not the notices themselves. A source that doesn't apply to the device is empty or null (TfL's for a device with no TfL stops, Entur's for one with no Entur stops; the Met Office's, TfL's roads, the flood warnings and the bank holidays for one whose postcode isn't a UK one, MET Norway's warnings for one whose postcode isn't a Norwegian one, the National Weather Service's for one whose postcode isn't a US ZIP code, the MTA's alerts for one with no MTA stops), as is one with nothing stored.",

@@ -9,6 +9,7 @@ import {
   deleteClip,
   deviceSettingsPageUrl,
   getBackgroundImageUrl,
+  getBikesMapUrl,
   getClipMedia,
   getConfig,
   getFeedUrl,
@@ -123,6 +124,10 @@ test("an image's address is its digest on the devices' API", () => {
 
 test("the event stream is an address the device reads itself", () => {
   assert.equal(getFeedUrl("https://api.example.com").href, "https://api.example.com/api/devices/feed");
+});
+
+test("the bikes map is an address a PMTiles reader reads itself, in byte ranges", () => {
+  assert.equal(getBikesMapUrl("https://api.example.com/").href, "https://api.example.com/api/devices/bikes/map");
 });
 
 test("the device asks whether it has its Soloist key, and its service for the key itself", async () => {

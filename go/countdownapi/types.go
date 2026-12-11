@@ -1311,6 +1311,9 @@ type BikeVehicle struct {
 	SystemID string `json:"system_id"`
 }
 
+// BikesMap The bytes of a PMTiles archive (spec version 3) of the streets round a bike-share position, or the range of them asked for (getBikesMap): vector tiles in Protomaps' basemap schema, version 4.
+type BikesMap = openapi_types.File
+
 // BinCollection One kind of waste's collection days.
 type BinCollection struct {
 	// Dates The collection days ahead, earliest first, as local dates.
@@ -3002,6 +3005,12 @@ type Weather struct {
 
 // WeatherKey A weather key. For a place picked on the settings page it is the slug of its name, its country (xx for none) and its Open-Meteo id, or just the country and id for a name with no Latin letters; for a typed location, that text's slug. weather_keys.json has examples.
 type WeatherKey = string
+
+// GetBikesMapParams defines parameters for GetBikesMap.
+type GetBikesMapParams struct {
+	// Range One range of bytes, `bytes=<first>-<last>`, as a PMTiles reader asks; without it, the whole archive.
+	Range *string `json:"Range,omitempty"`
+}
 
 // GetConfigParams defines parameters for GetConfig.
 type GetConfigParams struct {
