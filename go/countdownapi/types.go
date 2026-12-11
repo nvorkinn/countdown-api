@@ -58,16 +58,16 @@ func (e ClipKind) Valid() bool {
 
 // Defines values for ConfigBaseClockFormat.
 const (
-	ConfigBaseClockFormatN12h ConfigBaseClockFormat = "12h"
-	ConfigBaseClockFormatN24h ConfigBaseClockFormat = "24h"
+	ConfigBaseClockFormatN12H ConfigBaseClockFormat = "12h"
+	ConfigBaseClockFormatN24H ConfigBaseClockFormat = "24h"
 )
 
 // Valid indicates whether the value is a known member of the ConfigBaseClockFormat enum.
 func (e ConfigBaseClockFormat) Valid() bool {
 	switch e {
-	case ConfigBaseClockFormatN12h:
+	case ConfigBaseClockFormatN12H:
 		return true
-	case ConfigBaseClockFormatN24h:
+	case ConfigBaseClockFormatN24H:
 		return true
 	default:
 		return false
@@ -184,14 +184,14 @@ func (e DeviceNoticesCountry) Valid() bool {
 
 // Defines values for DeviceRegistrationFormat.
 const (
-	DeviceRegistrationFormatMono1bppPacked DeviceRegistrationFormat = "mono-1bpp-packed"
+	DeviceRegistrationFormatMono1BppPacked DeviceRegistrationFormat = "mono-1bpp-packed"
 	DeviceRegistrationFormatPng            DeviceRegistrationFormat = "png"
 )
 
 // Valid indicates whether the value is a known member of the DeviceRegistrationFormat enum.
 func (e DeviceRegistrationFormat) Valid() bool {
 	switch e {
-	case DeviceRegistrationFormatMono1bppPacked:
+	case DeviceRegistrationFormatMono1BppPacked:
 		return true
 	case DeviceRegistrationFormatPng:
 		return true
@@ -220,16 +220,16 @@ func (e DeviceType) Valid() bool {
 
 // Defines values for EpaperConfigClockFormat.
 const (
-	EpaperConfigClockFormatN12h EpaperConfigClockFormat = "12h"
-	EpaperConfigClockFormatN24h EpaperConfigClockFormat = "24h"
+	EpaperConfigClockFormatN12H EpaperConfigClockFormat = "12h"
+	EpaperConfigClockFormatN24H EpaperConfigClockFormat = "24h"
 )
 
 // Valid indicates whether the value is a known member of the EpaperConfigClockFormat enum.
 func (e EpaperConfigClockFormat) Valid() bool {
 	switch e {
-	case EpaperConfigClockFormatN12h:
+	case EpaperConfigClockFormatN12H:
 		return true
-	case EpaperConfigClockFormatN24h:
+	case EpaperConfigClockFormatN24H:
 		return true
 	default:
 		return false
@@ -238,14 +238,14 @@ func (e EpaperConfigClockFormat) Valid() bool {
 
 // Defines values for EpaperConfigFormat.
 const (
-	EpaperConfigFormatMono1bppPacked EpaperConfigFormat = "mono-1bpp-packed"
+	EpaperConfigFormatMono1BppPacked EpaperConfigFormat = "mono-1bpp-packed"
 	EpaperConfigFormatPng            EpaperConfigFormat = "png"
 )
 
 // Valid indicates whether the value is a known member of the EpaperConfigFormat enum.
 func (e EpaperConfigFormat) Valid() bool {
 	switch e {
-	case EpaperConfigFormatMono1bppPacked:
+	case EpaperConfigFormatMono1BppPacked:
 		return true
 	case EpaperConfigFormatPng:
 		return true
@@ -862,16 +862,16 @@ func (e StopSearchResultSource) Valid() bool {
 
 // Defines values for TouchscreenConfigClockFormat.
 const (
-	TouchscreenConfigClockFormatN12h TouchscreenConfigClockFormat = "12h"
-	TouchscreenConfigClockFormatN24h TouchscreenConfigClockFormat = "24h"
+	TouchscreenConfigClockFormatN12H TouchscreenConfigClockFormat = "12h"
+	TouchscreenConfigClockFormatN24H TouchscreenConfigClockFormat = "24h"
 )
 
 // Valid indicates whether the value is a known member of the TouchscreenConfigClockFormat enum.
 func (e TouchscreenConfigClockFormat) Valid() bool {
 	switch e {
-	case TouchscreenConfigClockFormatN12h:
+	case TouchscreenConfigClockFormatN12H:
 		return true
-	case TouchscreenConfigClockFormatN24h:
+	case TouchscreenConfigClockFormatN24H:
 		return true
 	default:
 		return false
@@ -1105,16 +1105,16 @@ func (e VehicleKind) Valid() bool {
 
 // Defines values for PutConfigSectionJSONBody15.
 const (
-	PutConfigSectionJSONBody15N12h PutConfigSectionJSONBody15 = "12h"
-	PutConfigSectionJSONBody15N24h PutConfigSectionJSONBody15 = "24h"
+	PutConfigSectionJSONBody15N12H PutConfigSectionJSONBody15 = "12h"
+	PutConfigSectionJSONBody15N24H PutConfigSectionJSONBody15 = "24h"
 )
 
 // Valid indicates whether the value is a known member of the PutConfigSectionJSONBody15 enum.
 func (e PutConfigSectionJSONBody15) Valid() bool {
 	switch e {
-	case PutConfigSectionJSONBody15N12h:
+	case PutConfigSectionJSONBody15N12H:
 		return true
-	case PutConfigSectionJSONBody15N24h:
+	case PutConfigSectionJSONBody15N24H:
 		return true
 	default:
 		return false
@@ -1153,8 +1153,8 @@ type AdminDevices struct {
 
 // AdminTouchscreen A touchscreen as an admin sees it (listAdminDevices, setTouchscreenUpdateChannel), paired or not.
 type AdminTouchscreen struct {
-	// DeviceId A device's id, 12 hex digits (six random bytes), as the broker registered it.
-	DeviceId DeviceId `json:"device_id"`
+	// DeviceID A device's id, 12 hex digits (six random bytes), as the broker registered it.
+	DeviceID DeviceID `json:"device_id"`
 
 	// LastSeen When it last called the server (its last health report, reportHealth, or any other call with its secret), in UTC; null when the server doesn't know.
 	LastSeen *time.Time `json:"last_seen"`
@@ -1258,8 +1258,8 @@ type BikeStation struct {
 	// DocksAvailable How many empty docks there are to return to; null where its feed doesn't say.
 	DocksAvailable *int `json:"docks_available"`
 
-	// Id Its GBFS station_id, unique within its system.
-	Id        string  `json:"id"`
+	// ID Its GBFS station_id, unique within its system.
+	ID        string  `json:"id"`
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
 
@@ -1275,8 +1275,8 @@ type BikeStation struct {
 	// Returning Whether it's taking vehicles back now (is_returning and is_installed both true).
 	Returning bool `json:"returning"`
 
-	// SystemId Its system's id (BikeSystem's).
-	SystemId string `json:"system_id"`
+	// SystemID Its system's id (BikeSystem's).
+	SystemID string `json:"system_id"`
 }
 
 // BikeSystem A GBFS system with something stored at the position: a scheme in a city (Citi Bike, Oslo Bysykkel, Voi Oslo), from its system_information.
@@ -1284,8 +1284,8 @@ type BikeSystem struct {
 	// Attribution The credit its terms ask a reader to show with its data ("Data: Lime"), from its system_information's attribution_organization_name, or the provider's own note of what the terms ask; null where none is asked. The Bikes tab shows each system's, small, under the map.
 	Attribution *string `json:"attribution"`
 
-	// Id Its GBFS system_id ("lyft_nyc", "oslobysykkel", "voioslo"), which its stations and vehicles name.
-	Id string `json:"id"`
+	// ID Its GBFS system_id ("lyft_nyc", "oslobysykkel", "voioslo"), which its stations and vehicles name.
+	ID string `json:"id"`
 
 	// Name Its name for riders ("Citi Bike", "Oslo Bysykkel", "Voi").
 	Name string `json:"name"`
@@ -1307,8 +1307,8 @@ type BikeVehicle struct {
 	// Range How far it can go on its battery, in metres (current_range_meters); null for one with no motor, or where its feed doesn't say.
 	Range *int `json:"range"`
 
-	// SystemId Its system's id (BikeSystem's).
-	SystemId string `json:"system_id"`
+	// SystemID Its system's id (BikeSystem's).
+	SystemID string `json:"system_id"`
 }
 
 // BinCollection One kind of waste's collection days.
@@ -1334,8 +1334,8 @@ type Clip struct {
 	// Heard Whether this touchscreen has marked it heard (markClipHeard); false is unread.
 	Heard bool `json:"heard"`
 
-	// Id A clip in one touchscreen's inbox, as listClips names it: the server's own id, which a touchscreen only sends back (getClipMedia, markClipHeard, deleteClip) and never reads anything into. The same clip sent to two touchscreens has a different id in each one's inbox.
-	Id ClipId `json:"id"`
+	// ID A clip in one touchscreen's inbox, as listClips names it: the server's own id, which a touchscreen only sends back (getClipMedia, markClipHeard, deleteClip) and never reads anything into. The same clip sent to two touchscreens has a different id in each one's inbox.
+	ID ClipID `json:"id"`
 
 	// Kind A voice clip (`audio`: WebM with Opus, `audio/webm`) or a video clip (`video`: WebM with VP8 or VP9 and Opus, `video/webm`).
 	Kind ClipKind `json:"kind"`
@@ -1347,8 +1347,8 @@ type Clip struct {
 // ClipDurationMs A clip's length in whole milliseconds, as the touchscreen that recorded it measured it: at most 60 s, with a second's allowance for a recorder that stops a little late.
 type ClipDurationMs = int
 
-// ClipId A clip in one touchscreen's inbox, as listClips names it: the server's own id, which a touchscreen only sends back (getClipMedia, markClipHeard, deleteClip) and never reads anything into. The same clip sent to two touchscreens has a different id in each one's inbox.
-type ClipId = string
+// ClipID A clip in one touchscreen's inbox, as listClips names it: the server's own id, which a touchscreen only sends back (getClipMedia, markClipHeard, deleteClip) and never reads anything into. The same clip sent to two touchscreens has a different id in each one's inbox.
+type ClipID = string
 
 // ClipInbox A touchscreen's inbox (listClips): the clips sent to it that haven't expired and it hasn't deleted.
 type ClipInbox struct {
@@ -1371,13 +1371,13 @@ type ClipRecipients struct {
 // ClipSent What sendClip answers once the clip is in each recipient's inbox.
 type ClipSent struct {
 	// SentTo The recipients it went to, in the order they were sent; all of them.
-	SentTo []DeviceId `json:"sent_to"`
+	SentTo []DeviceID `json:"sent_to"`
 }
 
 // ClipTablet A touchscreen as clips name it, as a recipient (ClipRecipients) or as a clip's sender (Clip).
 type ClipTablet struct {
-	// DeviceId A device's id, 12 hex digits (six random bytes), as the broker registered it.
-	DeviceId DeviceId `json:"device_id"`
+	// DeviceID A device's id, 12 hex digits (six random bytes), as the broker registered it.
+	DeviceID DeviceID `json:"device_id"`
 
 	// Name What the settings site calls it: the name its owner gave it, else its owner's slug for it, else "Screen" and the start of its device id. Never empty.
 	Name string `json:"name"`
@@ -1395,7 +1395,7 @@ type ClipUpload struct {
 	Kind ClipKind `json:"kind"`
 
 	// Recipients The device id of each touchscreen it goes to, one `recipients` part each, every one from listClipRecipients.
-	Recipients []DeviceId `json:"recipients"`
+	Recipients []DeviceID `json:"recipients"`
 }
 
 // ConfigBase What every device's config has (ConfigResponse), whatever its type: who and what the device is, its size, its clock format, and the panels both types show (arrivals, weather and the notice board).
@@ -1406,8 +1406,8 @@ type ConfigBase struct {
 	// ClockFormat Application-wide format for user-facing clock times. Does not change machine timestamps, durations, time zones or log formats.
 	ClockFormat ConfigBaseClockFormat `json:"clock_format"`
 
-	// DeviceId A device's id, 12 hex digits (six random bytes), as the broker registered it.
-	DeviceId *DeviceId `json:"device_id,omitempty"`
+	// DeviceID A device's id, 12 hex digits (six random bytes), as the broker registered it.
+	DeviceID *DeviceID `json:"device_id,omitempty"`
 
 	// Height The device's screen height in pixels, as it reported at registration.
 	Height *int `json:"height,omitempty"`
@@ -1459,14 +1459,14 @@ type Departure struct {
 	// Scheduled Whether `expected_at` is only the timetable's time, with no live prediction behind it: an Entur call with `realtime` false, or a TfL train or bus from the line's timetable, which the TfL provider adds while TfL predicts nothing for that line at the stop (the first trains of the morning, before the line opens). False from the MTA and LA Metro, as their GTFS-realtime feeds' times are their predictions.
 	Scheduled *bool `json:"scheduled,omitempty"`
 
-	// VehicleId The source's id for the vehicle, the same from one fetch to the next, so a screen can follow it as predictions reorder: TfL's vehicleId (a bus's registration, a train's set number), the MTA's and LA Metro's GTFS-realtime trip id; null where the source has none (Entur).
-	VehicleId *string `json:"vehicle_id"`
+	// VehicleID The source's id for the vehicle, the same from one fetch to the next, so a screen can follow it as predictions reorder: TfL's vehicleId (a bus's registration, a train's set number), the MTA's and LA Metro's GTFS-realtime trip id; null where the source has none (Entur).
+	VehicleID *string `json:"vehicle_id"`
 }
 
 // DepartureStop defines model for DepartureStop.
 type DepartureStop struct {
-	// Id The stop's id at its source. A NaPTAN id for tfl (490000077E, 940GZZLUOVL); an NSR StopPlace or Quay for entur (NSR:StopPlace:58381, NSR:Quay:7333); for mta, "MTA:" and the station's GTFS parent stop id (MTA:127, Times Sq-42 St), the station both ways, never one direction's platform (127N); for lametro, the feed and its GTFS stop id, as rail and bus stop ids overlap: "LAMETRO:rail:" and a Metro Rail station's parent station (LAMETRO:rail:80122S, 7th Street / Metro Center Station), the station both ways from all its platforms, or "LAMETRO:bus:" and a bus stop's stop_id (LAMETRO:bus:3), one side of the street.
-	Id string `json:"id"`
+	// ID The stop's id at its source. A NaPTAN id for tfl (490000077E, 940GZZLUOVL); an NSR StopPlace or Quay for entur (NSR:StopPlace:58381, NSR:Quay:7333); for mta, "MTA:" and the station's GTFS parent stop id (MTA:127, Times Sq-42 St), the station both ways, never one direction's platform (127N); for lametro, the feed and its GTFS stop id, as rail and bus stop ids overlap: "LAMETRO:rail:" and a Metro Rail station's parent station (LAMETRO:rail:80122S, 7th Street / Metro Center Station), the station both ways from all its platforms, or "LAMETRO:bus:" and a bus stop's stop_id (LAMETRO:bus:3), one side of the street.
+	ID string `json:"id"`
 
 	// Source Who to ask for the stop's departures. tfl is Transport for London; entur is Norway's national journey planner (Ruter and every other Norwegian operator); mta is MTA New York City Transit's subway (its GTFS-realtime feeds, subway only); lametro is LA Metro, the Los Angeles County Metropolitan Transportation Authority (its rail and bus GTFS-realtime feeds).
 	Source DepartureStopSource `json:"source"`
@@ -1537,8 +1537,8 @@ type DeviceFeedEvent3 struct {
 	Event any            `json:"event"`
 }
 
-// DeviceId A device's id, 12 hex digits (six random bytes), as the broker registered it.
-type DeviceId = string
+// DeviceID A device's id, 12 hex digits (six random bytes), as the broker registered it.
+type DeviceID = string
 
 // DeviceNotices A device's notices (getNotices), as the store has them: what the notice board makes its notices from, not the notices themselves. A source that doesn't apply to the device is empty or null (TfL's for a device with no TfL stops, Entur's for one with no Entur stops; the Met Office's, TfL's roads, the flood warnings and the bank holidays for one whose postcode isn't a UK one, MET Norway's warnings for one whose postcode isn't a Norwegian one, the National Weather Service's for one whose postcode isn't a US ZIP code, the MTA's alerts for one with no MTA stops), as is one with nothing stored.
 type DeviceNotices struct {
@@ -1589,8 +1589,8 @@ type DeviceNoticesCountry string
 
 // DeviceRegistered What POST /api/devices/register answers.
 type DeviceRegistered struct {
-	// DeviceId A device's id, 12 hex digits (six random bytes), as the broker registered it.
-	DeviceId DeviceId `json:"device_id"`
+	// DeviceID A device's id, 12 hex digits (six random bytes), as the broker registered it.
+	DeviceID DeviceID `json:"device_id"`
 }
 
 // DeviceRegistration What POST /api/devices/register takes. Every device says its size; an e-paper screen also says the format it takes its frame in (its config's format), while a touchscreen draws itself, so says no format, and may say whether it can set its screen's brightness.
@@ -1644,7 +1644,7 @@ type EmptyRequest = map[string]any
 // EnturStopNotices An Entur stop's situations, null with none stored.
 type EnturStopNotices struct {
 	Situations *StoredEnturSituations `json:"situations"`
-	StopId     string                 `json:"stop_id"`
+	StopID     string                 `json:"stop_id"`
 }
 
 // EpaperConfig An e-paper screen's config (ConfigResponse with type epaper), which the render pool draws its frames from.
@@ -1658,8 +1658,8 @@ type EpaperConfig struct {
 	ClockFormat EpaperConfigClockFormat `json:"clock_format"`
 	Developer   Developer               `json:"developer"`
 
-	// DeviceId A device's id, 12 hex digits (six random bytes), as the broker registered it.
-	DeviceId *DeviceId `json:"device_id,omitempty"`
+	// DeviceID A device's id, 12 hex digits (six random bytes), as the broker registered it.
+	DeviceID *DeviceID `json:"device_id,omitempty"`
 
 	// Format The format the screen takes its frame in, as it reported at registration (FrameRecord's frame for mono-1bpp-packed).
 	Format    *EpaperConfigFormat `json:"format,omitempty"`
@@ -1886,8 +1886,8 @@ type MtaAlert struct {
 	// HeaderText The header's English plain text (its "en" translation, not "en-html"); the alert's one line.
 	HeaderText string `json:"header_text"`
 
-	// Id The FeedEntity's id ("lmm:alert:449781", "lmm:planned_work:23815"), the same each fetch.
-	Id string `json:"id"`
+	// ID The FeedEntity's id ("lmm:alert:449781", "lmm:planned_work:23815"), the same each fetch.
+	ID string `json:"id"`
 
 	// RouteIds The GTFS route ids its informed entities name ("1", "A", "GS", "6X"), each once, in the feed's order; empty for an alert about stations only.
 	RouteIds []string `json:"route_ids"`
@@ -1941,8 +1941,8 @@ type NearbyStopResult struct {
 	// Distance How far it is from the position asked about, in metres.
 	Distance int `json:"distance"`
 
-	// Id The result's id at its source, as text.
-	Id string `json:"id"`
+	// ID The result's id at its source, as text.
+	ID string `json:"id"`
 
 	// Indent Whether it belongs to the result before it (a platform of a station), shown indented under it.
 	Indent bool `json:"indent"`
@@ -2009,8 +2009,8 @@ type NoticeShort struct {
 	Title string `json:"title"`
 }
 
-// NrkPodcastId A show's id at NRK, as in its radio.nrk.no address (radio.nrk.no/podkast/dagsnytt_atten).
-type NrkPodcastId = string
+// NrkPodcastID A show's id at NRK, as in its radio.nrk.no address (radio.nrk.no/podkast/dagsnytt_atten).
+type NrkPodcastID = string
 
 // NwsAlert One of the National Weather Service's alerts: the properties of one Feature of /alerts/active the notice board reads, under NWS's own names (its CAP fields).
 type NwsAlert struct {
@@ -2032,8 +2032,8 @@ type NwsAlert struct {
 	// Headline NWS's one line about it ("Winter Storm Warning issued December 1 at 3:12PM EST until ...").
 	Headline *string `json:"headline"`
 
-	// Id The alert's id ("urn:oid:2.49.0.1.840.0.f3b2..."), the same from one fetch to the next.
-	Id string `json:"id"`
+	// ID The alert's id ("urn:oid:2.49.0.1.840.0.f3b2..."), the same from one fetch to the next.
+	ID string `json:"id"`
 
 	// Instruction What to do, in NWS's words; null when it gives none.
 	Instruction *string `json:"instruction"`
@@ -2120,8 +2120,8 @@ type PlaceSearchResult struct {
 	// CountryCode Its country (ISO 3166-1 alpha-2); empty when Open-Meteo gives none.
 	CountryCode string `json:"country_code"`
 
-	// Id The result's id at its source, as text.
-	Id string `json:"id"`
+	// ID The result's id at its source, as text.
+	ID string `json:"id"`
 
 	// Indent Whether it belongs to the result before it (a platform of a station), shown indented under it.
 	Indent bool `json:"indent"`
@@ -2145,11 +2145,11 @@ type PlaceSearchResult struct {
 type PodcastEpisode struct {
 	DurationS int `json:"duration_s"`
 
-	// Id Its NRK id (l_41ce8c56-...), what getPodcastPlayback takes.
-	Id string `json:"id"`
+	// ID Its NRK id (l_41ce8c56-...), what getPodcastPlayback takes.
+	ID string `json:"id"`
 
-	// ImageUrl NRK's picture of the episode, when it has its own; null is the show's.
-	ImageUrl *string `json:"image_url"`
+	// ImageURL NRK's picture of the episode, when it has its own; null is the show's.
+	ImageURL *string `json:"image_url"`
 
 	// Progress Where the owner is in it, as NRK had it when the provider read it; null is not started.
 	Progress    *PodcastProgress `json:"progress"`
@@ -2176,8 +2176,8 @@ type PodcastPlayback struct {
 		FirstAfterS int `json:"first_after_s"`
 	} `json:"report"`
 
-	// Url The audio, for the device to play itself; NRK's own address, which needs no login.
-	Url string `json:"url"`
+	// URL The audio, for the device to play itself; NRK's own address, which needs no login.
+	URL string `json:"url"`
 }
 
 // PodcastPlaybackFormat An MP3 file (what NRK's podcasts mostly are) or an HLS playlist.
@@ -2203,11 +2203,11 @@ type PodcastShow struct {
 	// Episodes Its newest episodes, newest first.
 	Episodes []PodcastEpisode `json:"episodes"`
 
-	// Id A show's id at NRK, as in its radio.nrk.no address (radio.nrk.no/podkast/dagsnytt_atten).
-	Id NrkPodcastId `json:"id"`
+	// ID A show's id at NRK, as in its radio.nrk.no address (radio.nrk.no/podkast/dagsnytt_atten).
+	ID NrkPodcastID `json:"id"`
 
-	// ImageUrl NRK's square picture of the show, about 600 pixels wide; null when it has none.
-	ImageUrl *string `json:"image_url"`
+	// ImageURL NRK's square picture of the show, about 600 pixels wide; null when it has none.
+	ImageURL *string `json:"image_url"`
 
 	// Pinned Whether it's listed because it's pinned to the device rather than one of the owner's favourites.
 	Pinned bool   `json:"pinned"`
@@ -2232,7 +2232,7 @@ type Postcode struct {
 }
 
 // RenderJobs v1:render:jobs, device ids, newest first (LPUSH; the workers BRPOP the oldest).
-type RenderJobs = []DeviceId
+type RenderJobs = []DeviceID
 
 // RenderQueuedFlag When the job was queued, in Unix milliseconds by Redis's clock (TIME), as decimal text.
 type RenderQueuedFlag = string
@@ -2245,8 +2245,8 @@ type ScreenSize = int
 
 // SearchResult One result of a picker's search (searchStops, searchPlaces), the same in both: what to show (`name` over `subtitle`, indented under the result before it when `indent`) and what picking it saves (`value`, in the config's own shape).
 type SearchResult struct {
-	// Id The result's id at its source, as text.
-	Id string `json:"id"`
+	// ID The result's id at its source, as text.
+	ID string `json:"id"`
 
 	// Indent Whether it belongs to the result before it (a platform of a station), shown indented under it.
 	Indent bool `json:"indent"`
@@ -2346,14 +2346,14 @@ type SetupSaved struct {
 
 // SetupSoloistKeyRequest What saveSetupSoloistKey takes: the touchscreen's Soloist API key, as its owner pasted it.
 type SetupSoloistKeyRequest struct {
-	// ApiKey The key as pasted; the server trims it. An empty one, or one longer than 512 characters, is refused as `invalid` (SetupError), not as a malformed body.
-	ApiKey string `json:"api_key"`
+	// APIKey The key as pasted; the server trims it. An empty one, or one longer than 512 characters, is refused as `invalid` (SetupError), not as a malformed body.
+	APIKey string `json:"api_key"`
 }
 
 // SetupSpotifyTarget Where the phone goes to sign in to Spotify at a setup's `spotify` step (setupSpotifySignIn).
 type SetupSpotifyTarget struct {
-	// Url The sign-in's address on the settings site, as a path (`/spotify/sign-in?id=<id>`, spotifySignInPage); null while there is nowhere to go yet.
-	Url *string `json:"url"`
+	// URL The sign-in's address on the settings site, as a path (`/spotify/sign-in?id=<id>`, spotifySignInPage); null while there is nowhere to go yet.
+	URL *string `json:"url"`
 }
 
 // SetupStatus Where a touchscreen's setup stands (getSetup, reportSetup): the step both it and its owner's phone show.
@@ -2376,17 +2376,17 @@ type SetupWizardStatus struct {
 	// State `ready`: unpacked, and the phone can go to `url`. `fetching`: being downloaded, checked and unpacked; ask again. `failed`: the download or the check of its attestation failed, and retrySetupWizard tries again. `none`: the server knows no release for the touchscreen (its pairing code carried no version, or not a release's), so there is no bundle to fetch until it is updated and paired again.
 	State SetupWizardStatusState `json:"state"`
 
-	// Url When `ready`, the wizard's address on the settings site for this touchscreen, as a path (`/wizard/<release>/?device=<device id>`).
-	Url *string `json:"url,omitempty"`
+	// URL When `ready`, the wizard's address on the settings site for this touchscreen, as a path (`/wizard/<release>/?device=<device id>`).
+	URL *string `json:"url,omitempty"`
 }
 
 // SetupWizardStatusState `ready`: unpacked, and the phone can go to `url`. `fetching`: being downloaded, checked and unpacked; ask again. `failed`: the download or the check of its attestation failed, and retrySetupWizard tries again. `none`: the server knows no release for the touchscreen (its pairing code carried no version, or not a release's), so there is no bundle to fetch until it is updated and paired again.
 type SetupWizardStatusState string
 
-// SoloistApiKey A Spotify Soloist API key (getSoloistKey): the touchscreen's one key, its owner's, as they saved it. A secret, which a touchscreen passes to its Soloist daemon and neither stores nor logs.
-type SoloistApiKey struct {
-	// ApiKey The key, passed to Soloist as --api-key.
-	ApiKey string `json:"api_key"`
+// SoloistAPIKey A Spotify Soloist API key (getSoloistKey): the touchscreen's one key, its owner's, as they saved it. A secret, which a touchscreen passes to its Soloist daemon and neither stores nor logs.
+type SoloistAPIKey struct {
+	// APIKey The key, passed to Soloist as --api-key.
+	APIKey string `json:"api_key"`
 }
 
 // SoloistKeyStatus Whether a touchscreen has a Soloist API key saved (getSoloistKeyStatus); never the key.
@@ -2422,7 +2422,7 @@ type SpotifyPlayback struct {
 	FetchedAt  time.Time `json:"fetched_at"`
 	IsPlaying  bool      `json:"is_playing"`
 	ProgressMs int       `json:"progress_ms"`
-	TrackId    *string   `json:"track_id"`
+	TrackID    *string   `json:"track_id"`
 }
 
 // SpotifySignIn A touchscreen's Spotify sign-in (createSpotifySignIn), to show as a code to scan.
@@ -2430,20 +2430,20 @@ type SpotifySignIn struct {
 	// ExpiresIn Seconds until it lapses, counted from the answer.
 	ExpiresIn int `json:"expires_in"`
 
-	// Id A Spotify sign-in's id, 32 hex digits, opened as a link and sent to Spotify as its state.
-	Id SpotifySignInId `json:"id"`
+	// ID A Spotify sign-in's id, 32 hex digits, opened as a link and sent to Spotify as its state.
+	ID SpotifySignInID `json:"id"`
 
-	// RedirectUri The redirect address the phone signs in with (spotifySignInCallbackPage, on the settings site), which the touchscreen sends again when it exchanges the code.
-	RedirectUri string `json:"redirect_uri"`
+	// RedirectURI The redirect address the phone signs in with (spotifySignInCallbackPage, on the settings site), which the touchscreen sends again when it exchanges the code.
+	RedirectURI string `json:"redirect_uri"`
 }
 
-// SpotifySignInId A Spotify sign-in's id, 32 hex digits, opened as a link and sent to Spotify as its state.
-type SpotifySignInId = string
+// SpotifySignInID A Spotify sign-in's id, 32 hex digits, opened as a link and sent to Spotify as its state.
+type SpotifySignInID = string
 
 // SpotifySignInRequest What createSpotifySignIn takes: what the phone asks Spotify for on the touchscreen's behalf. Nothing of it is secret.
 type SpotifySignInRequest struct {
-	// ClientId The touchscreen's Spotify app's client id.
-	ClientId string `json:"client_id"`
+	// ClientID The touchscreen's Spotify app's client id.
+	ClientID string `json:"client_id"`
 
 	// CodeChallenge The SHA-256 challenge of the touchscreen's PKCE verifier (S256), base64url without padding.
 	CodeChallenge string `json:"code_challenge"`
@@ -2472,7 +2472,7 @@ type SpotifySignInResultStatus string
 type StopArrivals struct {
 	// Departures The stop's departures, or null with none stored (its provider is down, or the stop is new).
 	Departures *StopDepartures    `json:"departures"`
-	Id         string             `json:"id"`
+	ID         string             `json:"id"`
 	Source     StopArrivalsSource `json:"source"`
 }
 
@@ -2494,8 +2494,8 @@ type StopDepartures struct {
 	// Name As the source names it ("Kennington Underground Station"; the MTA's GTFS stop name, "Times Sq-42 St"; LA Metro's GTFS stop name, "7th Street / Metro Center Station"); a reader shortens it as it likes.
 	Name string `json:"name"`
 
-	// StopId The stop's id at its source (DepartureStop's id).
-	StopId string `json:"stop_id"`
+	// StopID The stop's id at its source (DepartureStop's id).
+	StopID string `json:"stop_id"`
 
 	// StopLetter The letter on a London bus stop's flag ("W"), or an Entur quay's code ("2"); null elsewhere.
 	StopLetter *string `json:"stop_letter"`
@@ -2506,8 +2506,8 @@ type StopSearchResult struct {
 	// Area The town or district it's in, to tell stops of the same name apart (a New York station's borough, "Manhattan"; for LA Metro, the stop's city where the server has one, "Pasadena", else "Los Angeles"); may be empty.
 	Area string `json:"area"`
 
-	// Id The result's id at its source, as text.
-	Id string `json:"id"`
+	// ID The result's id at its source, as text.
+	ID string `json:"id"`
 
 	// Indent Whether it belongs to the result before it (a platform of a station), shown indented under it.
 	Indent bool `json:"indent"`
@@ -2595,7 +2595,7 @@ type StoredDeveloper struct {
 type StoredEnergy struct {
 	// Daily Glowmarkt's answer to GET /resource/<id>/readings, as it gave it: its `data` is [Unix seconds, kWh] pairs. The renderer reads it with its own model of Glowmarkt's answer.
 	Daily     GlowmarktReadings `json:"daily"`
-	DeviceId  string            `json:"device_id"`
+	DeviceID  string            `json:"device_id"`
 	FetchedAt time.Time         `json:"fetched_at"`
 
 	// Hourly Glowmarkt's answer to GET /resource/<id>/readings, as it gave it: its `data` is [Unix seconds, kWh] pairs. The renderer reads it with its own model of Glowmarkt's answer.
@@ -2607,15 +2607,15 @@ type StoredEnergy struct {
 	// Offset Glowmarkt's `offset` parameter the readings were asked for with: minutes to add to local time to get UTC, so BST is "-60".
 	Offset string `json:"offset"`
 
-	// ResourceId The meter's "electricity consumption" resource the readings are of.
-	ResourceId string `json:"resource_id"`
+	// ResourceID The meter's "electricity consumption" resource the readings are of.
+	ResourceID string `json:"resource_id"`
 }
 
 // StoredEnturSituations The value of v1:notices:entur:<stop id>: Entur's GraphQL `data` for the stop as it came, under Entur's own names: {"stopPlace": {"name", "situations", "quays": [{"lines": [{"id", "publicCode", "transportMode", "situations"}]}], "estimatedCalls": [{"serviceJourney": {"line": {...}}, "situations"}]}} ("quay" in place of "stopPlace", with its "lines", for a quay), each situation's "id", "summary" and "description" (texts with their "language"), "validityPeriod" ("startTime", "endTime"), "severity" and "reportType".
 type StoredEnturSituations struct {
 	Data      map[string]any `json:"data"`
 	FetchedAt time.Time      `json:"fetched_at"`
-	StopId    string         `json:"stop_id"`
+	StopID    string         `json:"stop_id"`
 }
 
 // StoredFloods The value of v1:notices:floods:<place>: the Environment Agency's warnings near a UK postcode, as of fetched_at. A place with nothing in force is still written, with no items.
@@ -2647,7 +2647,7 @@ type StoredLineStatus struct {
 
 	// Shorts The short forms a model has made of the statuses' reasons here, for a notice's line under its title; one with none (not asked about yet, or refused) isn't listed, and whoever words the notice cuts the text itself.
 	Shorts *[]NoticeShort `json:"shorts,omitempty"`
-	StopId string         `json:"stop_id"`
+	StopID string         `json:"stop_id"`
 }
 
 // StoredLocation The value of v1:location:<place>: where a postcode is, as looked up at fetched_at, or that it isn't one postcodes.io or Kartverket know. `found` and `location` go together: a found postcode has a location, and one that wasn't found has none.
@@ -2747,7 +2747,7 @@ type StoredStationDisruptions struct {
 
 	// Shorts The short forms a model has made of the disruptions' descriptions here, for a notice's line under its title; one with none (not asked about yet, or refused) isn't listed, and whoever words the notice cuts the text itself.
 	Shorts *[]NoticeShort `json:"shorts,omitempty"`
-	StopId string         `json:"stop_id"`
+	StopID string         `json:"stop_id"`
 }
 
 // StoredTop The value of v1:spotify-top:<device id>: each service's top lists by Spotify's time range ("long_term", "short_term"), each its /me/top/tracks and /me/top/artists answers, null when the service is off for the device or couldn't be fetched.
@@ -2776,7 +2776,7 @@ type TailscaleKey struct {
 type TflStopNotices struct {
 	Lines    *StoredLineStatus         `json:"lines"`
 	Stations *StoredStationDisruptions `json:"stations"`
-	StopId   string                    `json:"stop_id"`
+	StopID   string                    `json:"stop_id"`
 }
 
 // TouchscreenBikes A touchscreen's bike share, as its owner set it: whether the bikes card and the Bikes tab show, and the position they're around, usually the home's front door, which the setup's location step or the settings site's map sets. Both show only while it's on and it has a position; the card goes in the departure boards' carousel, after the stops.
@@ -2802,8 +2802,8 @@ type TouchscreenConfig struct {
 	// ClockFormat Application-wide format for user-facing clock times. Does not change machine timestamps, durations, time zones or log formats.
 	ClockFormat TouchscreenConfigClockFormat `json:"clock_format"`
 
-	// DeviceId A device's id, 12 hex digits (six random bytes), as the broker registered it.
-	DeviceId *DeviceId `json:"device_id,omitempty"`
+	// DeviceID A device's id, 12 hex digits (six random bytes), as the broker registered it.
+	DeviceID *DeviceID `json:"device_id,omitempty"`
 
 	// Display A touchscreen's screen itself.
 	Display TouchscreenDisplay `json:"display"`
@@ -2881,8 +2881,8 @@ type TouchscreenHolidaysDaysAhead int
 
 // TouchscreenLight One Home Assistant light a touchscreen may control (TouchscreenLights).
 type TouchscreenLight struct {
-	// EntityId Its Home Assistant entity ID, in one of three domains: `light` (a light, or a light group), `group` (a group of lights) or `switch` (a lamp on a switched socket); light.kitchen_ceiling, say.
-	EntityId string `json:"entity_id"`
+	// EntityID Its Home Assistant entity ID, in one of three domains: `light` (a light, or a light group), `group` (a group of lights) or `switch` (a lamp on a switched socket); light.kitchen_ceiling, say.
+	EntityID string `json:"entity_id"`
 
 	// Name The name to show instead of Home Assistant's own; left out is Home Assistant's.
 	Name *string `json:"name,omitempty"`
@@ -2893,8 +2893,8 @@ type TouchscreenLights struct {
 	// Entities The lights it may control, in the owner's order; none is no light controls.
 	Entities []TouchscreenLight `json:"entities"`
 
-	// HomeAssistantUrl The address of the Home Assistant instance the lights are on, as the touchscreen reaches it (http://homeassistant.local:8123, say).
-	HomeAssistantUrl string `json:"home_assistant_url"`
+	// HomeAssistantURL The address of the Home Assistant instance the lights are on, as the touchscreen reaches it (http://homeassistant.local:8123, say).
+	HomeAssistantURL string `json:"home_assistant_url"`
 }
 
 // TouchscreenLyrics How a touchscreen shows a song's synced lyrics. A config without it (one saved before it existed) shows them at medium size, lined up on the left.
@@ -2918,7 +2918,7 @@ type TouchscreenPodcasts struct {
 	Enabled *bool `json:"enabled,omitempty"`
 
 	// Pinned The shows pinned to this touchscreen, by NRK id, in the owner's order; left out is none.
-	Pinned *[]NrkPodcastId `json:"pinned,omitempty"`
+	Pinned *[]NrkPodcastID `json:"pinned,omitempty"`
 }
 
 // TouchscreenQuietHours A stretch of the day when a touchscreen's screen sleeps soon after the last touch, whatever sleep_minutes says. The times are the touchscreen's own local time, as minutes after midnight; an end before the start runs past midnight, and equal times are never quiet. Off keeps the times for next time. A display without it (one saved before it existed) has no quiet hours. Only a Raspberry Pi kiosk sleeps its screen: a touchscreen in a browser keeps the setting but ignores it.
@@ -3005,8 +3005,8 @@ type WeatherKey = string
 
 // GetConfigParams defines parameters for GetConfig.
 type GetConfigParams struct {
-	// DeviceId On the settings site only, with the person's login instead of the secret: which of their devices. A device sends no `device_id`: its secret says which it is.
-	DeviceId *DeviceId `form:"device_id,omitempty" json:"device_id,omitempty"`
+	// DeviceID On the settings site only, with the person's login instead of the secret: which of their devices. A device sends no `device_id`: its secret says which it is.
+	DeviceID *DeviceID `form:"device_id,omitempty" json:"device_id,omitempty"`
 
 	// IfNoneMatch The ETag of the copy the caller has.
 	IfNoneMatch *string `json:"If-None-Match,omitempty"`
@@ -3025,8 +3025,8 @@ type PutConfigSectionJSONBody struct {
 
 // PutConfigSectionParams defines parameters for PutConfigSection.
 type PutConfigSectionParams struct {
-	// DeviceId On the settings site only, with the person's login instead of the secret: which of their devices. A device sends no `device_id`: its secret says which it is.
-	DeviceId *DeviceId `form:"device_id,omitempty" json:"device_id,omitempty"`
+	// DeviceID On the settings site only, with the person's login instead of the secret: which of their devices. A device sends no `device_id`: its secret says which it is.
+	DeviceID *DeviceID `form:"device_id,omitempty" json:"device_id,omitempty"`
 
 	// IfMatch The ETag of the config the change was made to (getConfig's, or the last save's).
 	IfMatch string `json:"If-Match"`
@@ -3040,8 +3040,8 @@ type PutConfigSectionJSONBody16 string
 
 // GetSetupParams defines parameters for GetSetup.
 type GetSetupParams struct {
-	// DeviceId On the settings site only, with the person's login instead of the secret: which of their devices. A device sends no `device_id`: its secret says which it is.
-	DeviceId *DeviceId `form:"device_id,omitempty" json:"device_id,omitempty"`
+	// DeviceID On the settings site only, with the person's login instead of the secret: which of their devices. A device sends no `device_id`: its secret says which it is.
+	DeviceID *DeviceID `form:"device_id,omitempty" json:"device_id,omitempty"`
 }
 
 // PollFrameParams defines parameters for PollFrame.
@@ -3111,12 +3111,12 @@ type RegisterTouchscreenParams struct {
 
 // SpotifySignInPageParams defines parameters for SpotifySignInPage.
 type SpotifySignInPageParams struct {
-	Id SpotifySignInId `form:"id" json:"id"`
+	ID SpotifySignInID `form:"id" json:"id"`
 }
 
 // SpotifySignInCallbackPageParams defines parameters for SpotifySignInCallbackPage.
 type SpotifySignInCallbackPageParams struct {
-	State SpotifySignInId `form:"state" json:"state"`
+	State SpotifySignInID `form:"state" json:"state"`
 	Code  *string         `form:"code,omitempty" json:"code,omitempty"`
 	Error *string         `form:"error,omitempty" json:"error,omitempty"`
 }

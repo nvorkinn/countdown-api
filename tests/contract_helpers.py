@@ -83,7 +83,10 @@ def go_checker() -> Path | None:
     """Build tests/go/main.go against go/countdownapi and return the program, or None without Go."""
     package = ROOT / "go" / "countdownapi"
     names = sorted({name for path in package.glob("*.go") for name in _GO_TYPE.findall(path.read_text("utf-8"))})
-    entries = "".join(f'\t"{name}": func() any {{ return new(api.{name}) }},\n' for name in names)
+    # By name in lower case: a schema's Go type spells an initialism in capitals (DeviceId's is DeviceID).
+    lowered = {name.lower(): name for name in names}
+    assert len(lowered) == len(names), "two Go types whose names differ only in case"
+    entries = "".join(f'\t"{key}": func() any {{ return new(api.{name}) }},\n' for key, name in lowered.items())
     schemas = (
         "//go:build countdownapi_check\n\npackage main\n\n"
         'import api "github.com/nvorkinn/countdown-api/go/countdownapi"\n\n'
