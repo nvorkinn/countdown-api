@@ -80,11 +80,16 @@ GO_PACKAGE = "countdownapi"
 GO_HEADER = CPP_HEADER
 # oapi-codegen's settings (its configuration file's, as JSON): the types alone, in one package. Every schema, not only
 # the ones a route names (skip-prune): most are the store's values, which no route answers. A `number` is a float64,
-# not its default float32, which would round a latitude's sixth decimal place.
+# not its default float32, which would round a latitude's sixth decimal place. Names spell initialisms the Go way
+# (DeviceID, ImageURL, SoloistAPIKey), not as the schema's name has them (DeviceId).
 GO_CONFIG = {
     "package": GO_PACKAGE,
     "generate": {"models": True},
-    "output-options": {"skip-prune": True, "type-mapping": {"number": {"default": {"type": "float64"}}}},
+    "output-options": {
+        "skip-prune": True,
+        "type-mapping": {"number": {"default": {"type": "float64"}}},
+        "name-normalizer": "ToCamelCaseWithInitialisms",
+    },
 }
 BIOME = ROOT / "node_modules" / ".bin" / "biome"
 WIDTH = 120

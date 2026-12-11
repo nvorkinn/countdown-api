@@ -66,7 +66,10 @@ def go_checker() -> Path | None:
     atexit.register(shutil.rmtree, directory, ignore_errors=True)
     package = ROOT / "go" / "countdownapi"
     names = sorted({name for path in package.glob("*.go") for name in _GO_TYPE.findall(path.read_text("utf-8"))})
-    entries = "".join(f'\t"{name}": func() any {{ return new(api.{name}) }},\n' for name in names)
+    # By name in lower case: a schema's Go type spells an initialism in capitals (DeviceId's is DeviceID).
+    lowered = {name.lower(): name for name in names}
+    assert len(lowered) == len(names), "two Go types whose names differ only in case"
+    entries = "".join(f'\t"{key}": func() any {{ return new(api.{name}) }},\n' for key, name in lowered.items())
     # Its own module, in a workspace with this repository's, so it imports go/countdownapi as it is here, on the Go
     # this repository's go.mod asks for.
     version = re.search(r"^go (\S+)$", (ROOT / "go.mod").read_text("utf-8"), re.MULTILINE)
