@@ -2295,8 +2295,11 @@ type SetupPostcodeAnswer struct {
 	Stations []NearbyStopResult `json:"stations"`
 }
 
-// SetupPostcodeRequest What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed.
+// SetupPostcodeRequest What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed, and the phone's position when they picked it, for a postcode saved at once.
 type SetupPostcodeRequest struct {
+	// PhonePosition Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share position instead. One that isn't a position is taken as none.
+	PhonePosition *BikePosition `json:"phone_position"`
+
 	// Postcode As picked or typed, in any spacing or case. One that isn't a postcode is refused as `not_a_postcode` (SetupError), not as a malformed body.
 	Postcode string `json:"postcode"`
 }
@@ -2322,11 +2325,14 @@ type SetupReport struct {
 	SpotifySignedIn *bool `json:"spotify_signed_in,omitempty"`
 }
 
-// SetupSaveRequest What saveSetupLocation takes: the postcode findSetupPostcode found, its position, and the stops ticked.
+// SetupSaveRequest What saveSetupLocation takes: the postcode findSetupPostcode found, its position, the phone's position when the postcode is one offered near it, and the stops ticked.
 type SetupSaveRequest struct {
 	// Latitude The postcode's position, for the weather's place. Left out, null or not a position, the postcode is saved and the weather's place stays as it was.
 	Latitude  *float64 `json:"latitude"`
 	Longitude *float64 `json:"longitude"`
+
+	// PhonePosition Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share position instead. One that isn't a position is taken as none.
+	PhonePosition *BikePosition `json:"phone_position"`
 
 	// Postcode As findSetupPostcode answered it (Postcode's `postcode`).
 	Postcode string `json:"postcode"`
@@ -2782,7 +2788,7 @@ type TflStopNotices struct {
 	StopID   string                    `json:"stop_id"`
 }
 
-// TouchscreenBikes A touchscreen's bike share, as its owner set it: whether the bikes card and the Bikes tab show, and the position they're around, usually the home's front door, which the setup's location step or the settings site's map sets. Both show only while it's on and it has a position; the card goes in the departure boards' carousel, after the stops.
+// TouchscreenBikes A touchscreen's bike share, as its owner set it: whether the bikes card and the Bikes tab show, and the position they're around, usually the home's front door: the setup's location step sets it (the phone's own position, or the postcode's when the owner typed one), and the settings site's map can move it. Both show only while it's on and it has a position; the card goes in the departure boards' carousel, after the stops.
 type TouchscreenBikes struct {
 	// Enabled Whether the card and the tab show. Left out is on.
 	Enabled *bool `json:"enabled,omitempty"`
