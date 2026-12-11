@@ -1,4 +1,4 @@
 # The uv and Python that CI runs: setup-uv installs this uv and makes this Python uv's default (UV_PYTHON). asdf and
 # mise read the same file. Renovate bumps both.
-uv 0.13.13
+uv 0.13.14
 python 3.15
