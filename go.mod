@@ -1,5 +1,6 @@
-// The Go tools for generating code from the contract. oapi-codegen is a tool dependency (`go get -tool`), pinned here
-// and in go.sum: run it with `go tool oapi-codegen`. Renovate bumps it.
+// The Go package generated from the contract (go/countdownapi) and the tool that writes it. oapi-codegen is a tool
+// dependency (`go get -tool`): generate.py runs it as `go tool oapi-codegen`. What it writes needs oapi-codegen's
+// runtime. Renovate bumps both, and Regenerate rewrites go/countdownapi when it does.
 
 module github.com/nvorkinn/countdown-api
 
@@ -7,9 +8,13 @@ go 1.26.0
 
 tool github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen
 
+require github.com/oapi-codegen/runtime v1.10.0
+
 require (
+	github.com/apapsch/go-jsonmerge/v2 v2.0.0 // indirect
 	github.com/getkin/kin-openapi v0.153.0 // indirect
 	github.com/go-openapi/jsonpointer v1.0.2 // indirect
+	github.com/google/uuid v1.6.0 // indirect
 	github.com/oapi-codegen/oapi-codegen/v2 v2.9.0 // indirect
 	github.com/oasdiff/yaml v0.1.3 // indirect
 	github.com/oasdiff/yaml3 v0.0.16 // indirect

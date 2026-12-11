@@ -5,7 +5,8 @@ pool) don't talk to each other over HTTP: they share a Redis, and that is all th
 contract for it: every key and channel that crosses between them, what each holds, its TTL, who writes it and who reads
 it, the Lua script they run, and the canonical examples every consumer's tests check against. It is one file,
 [`store.yaml`](store.yaml), and the model code generated from it for Python (the `countdown_api` package, Pydantic
-models), TypeScript (`store.d.ts`) and, for the routes an e-paper screen's firmware calls, C++ (`cpp/countdown_api`).
+models), TypeScript (`store.d.ts`), Go (`go/countdownapi`) and, for the routes an e-paper screen's firmware calls, C++
+(`cpp/countdown_api`).
 
 It also has the broker's HTTP routes for its devices (see [The devices' routes](#the-devices-routes)): registering a
 device, and reading and saving a device's config. A device is an e-paper screen (`epaper`) or a touchscreen
@@ -237,6 +238,19 @@ name, and as `components["schemas"][name]`:
 import type { ConfigResponse, FrameRecord, TouchscreenConfig } from "<this repository>/src/countdown_api/store";
 ```
 
+And Go types of the schemas, the package `countdownapi` in `go/countdownapi`, written by
+[oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) from the same schemas, with `json` tags of the schemas'
+names. The repository is a Go module (`go.mod`), so a Go consumer with the submodule points the module at it:
+
+```
+require github.com/nvorkinn/countdown-api v0.0.0
+replace github.com/nvorkinn/countdown-api => ./countdown-api
+```
+
+```go
+import countdownapi "github.com/nvorkinn/countdown-api/go/countdownapi"
+```
+
 Every generated file starts with an `@generated` line, which most tools and reviews read as "don't edit".
 
 The package also carries the contract itself as `countdown_api/store.json`. It needs only pydantic.
@@ -280,31 +294,37 @@ allow the branch `main`.
 
 ## Changing it
 
-Edit `store.yaml` (and `lua/`), then regenerate the committed `src/countdown_api`:
+Edit `store.yaml` (and `lua/`), then regenerate the committed `src/countdown_api`, `cpp/countdown_api` and
+`go/countdownapi`:
 
     uv sync --frozen
     npm ci
     uv run --frozen python generate.py
 
-[`generate.py`](generate.py) writes `models.py` with
-[openapi-codegen](https://github.com/nvorkinn/openapi-codegen) (a release of it, whose hash `uv.lock` records), handed
-the contract's schemas as an OpenAPI document's components: JSON Schema 2020-12 is what OpenAPI 3.1's schemas are.
-`store.d.ts` comes from openapi-typescript (pinned in `package.json`/`package-lock.json`), from the same OpenAPI
-document. It writes `keys.py`, `scripts.py`, `store.json` and `__init__.py` itself, from the same file, and runs
-`ruff check --fix` and `ruff format` on the Python and `biome check --write` on `store.d.ts` and `store.json`. The C++
-headers in `cpp/countdown_api` come from [openapi-generator](https://github.com/OpenAPITools/openapi-generator) (its
-command pinned in `package.json`, its own version in `openapitools.json`; it needs Java), given only the routes
-`CPP_OPERATIONS` names and the schemas they take. It runs its `cpp-tiny` generator, the one for a microcontroller, for
-the C++ types and names, but with the templates in [`templates/cpp`](templates/cpp) instead of its own, whose output
-needs Arduino's HTTP client and a JSON library and sends every optional field. It writes each tagged union (a `oneOf`
-with a `discriminator`) in `models.py` itself, after its members, as a Pydantic discriminated union: openapi-codegen
-would write a plain union, and can put it before its members.
+It needs Java (for openapi-generator) and Go (for oapi-codegen) as well.
+
+[`generate.py`](generate.py) writes `models.py` with [openapi-codegen](https://github.com/nvorkinn/openapi-codegen) (a
+release of it, whose hash `uv.lock` records), handed the contract's schemas as an OpenAPI document's components: JSON
+Schema 2020-12 is what OpenAPI 3.1's schemas are. `store.d.ts` comes from openapi-typescript (pinned in
+`package.json`/`package-lock.json`), from the same OpenAPI document. It writes `keys.py`, `scripts.py`, `store.json` and
+`__init__.py` itself, from the same file, and runs `ruff check --fix` and `ruff format` on the Python and `biome check
+--write` on `store.d.ts` and `store.json`. The C++ headers in `cpp/countdown_api` come from
+[openapi-generator](https://github.com/OpenAPITools/openapi-generator) (its command pinned in `package.json`, its own
+version in `openapitools.json`; it needs Java), given only the routes `CPP_OPERATIONS` names and the schemas they take.
+It runs its `cpp-tiny` generator, the one for a microcontroller, for the C++ types and names, but with the templates in
+[`templates/cpp`](templates/cpp) instead of its own, whose output needs Arduino's HTTP client and a JSON library and
+sends every optional field. It writes each tagged union (a `oneOf` with a `discriminator`) in `models.py` itself, after
+its members, as a Pydantic discriminated union: openapi-codegen would write a plain union, and can put it before its
+members. The Go package in `go/countdownapi` comes from [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen)
+(`go.mod` pins it as a tool, run as `go tool oapi-codegen`; its generated code needs only oapi-codegen's runtime, also
+in `go.mod`), given the same OpenAPI document as the models, every schema in it, and a `number` as a `float64`.
 The models check the schemas' `pattern`s too, and the tests check every example against the schemas with jsonschema.
 
-CI checks it's up to date (`python generate.py --check`), type-checks `store.d.ts` with `tsc` (`tsconfig.json`: strict,
-`noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`), runs [Biome](https://biomejs.dev/) on the TypeScript and
-JSON (`biome.json`; lint and format, the fixtures included), runs ruff (`select = ["ALL"]`, generated code included) and
-the tests (`uv run --frozen pytest`, which also build the C++ headers with the host's compiler, warnings as errors,
-and check they write the examples), and builds the wheel. A PR that changes `store.yaml` gets the regenerated code
-pushed to it. There is no release: the project isn't released on its own, and a consumer builds what it needs from
-its submodule.
+CI checks it's up to date (`python generate.py --check`) and that `go.mod` is tidy (`go mod tidy -diff`), type-checks
+`store.d.ts` with `tsc` (`tsconfig.json`: strict, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`), runs
+[Biome](https://biomejs.dev/) on the TypeScript and JSON (`biome.json`; lint and format, the fixtures included), runs
+ruff (`select = ["ALL"]`, generated code included) and the tests (`uv run --frozen pytest`, which also build the C++
+headers with the host's compiler, warnings as errors, and check they write the examples, and read every value they check
+against a schema with its Go type too, which has to write back what the schema allows), and builds the wheel. A PR that
+changes `store.yaml` gets the regenerated code pushed to it. There is no release: the project isn't released on its own,
+and a consumer builds what it needs from its submodule.

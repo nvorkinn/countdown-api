@@ -33,8 +33,15 @@ from the templates in templates/cpp, for the routes CPP_OPERATIONS names:
 - a header per schema those routes take (DeviceRegistration.h, ...): a struct, with toJson().
 - json.h: what they write JSON with.
 
+And, in go/countdownapi, for a consumer written in Go, the Go package `countdownapi`
+(github.com/nvorkinn/countdown-api/go/countdownapi), written by oapi-codegen (go.mod pins it as a tool, `go tool
+oapi-codegen`) from the same OpenAPI document as the models and store.d.ts:
+
+- types.go: a Go type per schema, with `json` tags of the schema's names, and the routes' parameters and bodies.
+  Its only dependency is oapi-codegen's runtime (go.mod).
+
 The generated Python is what `ruff check --fix` and `ruff format` leave, so it passes both; store.d.ts, client.ts and
-store.json are what `biome check --write` leaves.
+store.json are what `biome check --write` leaves; the Go is what oapi-codegen's own gofmt and goimports leave.
 """
 
 from __future__ import annotations
@@ -68,6 +75,17 @@ CPP_OPERATIONS = ("registerDevice", "pollFrame")
 # What openapi-generator's cpp-tiny writes that is ours (templates/cpp), as the name it gets here. The rest of what
 # it writes (its Arduino HTTP client, its models' .cpp files, a PlatformIO project) is left behind.
 _CPP_RENAMED = {"lib/Models/Helpers.h": "json.h", "lib/service/DefaultApi.h": "api.h"}
+GO_OUT = ROOT / "go" / "countdownapi"
+GO_PACKAGE = "countdownapi"
+GO_HEADER = CPP_HEADER
+# oapi-codegen's settings (its configuration file's, as JSON): the types alone, in one package. Every schema, not only
+# the ones a route names (skip-prune): most are the store's values, which no route answers. A `number` is a float64,
+# not its default float32, which would round a latitude's sixth decimal place.
+GO_CONFIG = {
+    "package": GO_PACKAGE,
+    "generate": {"models": True},
+    "output-options": {"skip-prune": True, "type-mapping": {"number": {"default": {"type": "float64"}}}},
+}
 BIOME = ROOT / "node_modules" / ".bin" / "biome"
 WIDTH = 120
 _PARAM = re.compile(r"\{(\w+)\}")
@@ -90,39 +108,74 @@ def main(argv: list[str] | None = None) -> int:
     contract = load(CONTRACT)
     files = package_files(contract)
     headers = cpp_files(contract)
+    go = go_files(contract)
     if args.check:
         stale = [OUT / relative for relative in stale_files(files, OUT)]
-        stale += [CPP_OUT / relative for relative in _stale_headers(headers)]
+        stale += [CPP_OUT / relative for relative in _stale(CPP_OUT, headers, "*.h", CPP_HEADER)]
+        stale += [GO_OUT / relative for relative in _stale(GO_OUT, go, "*.go", GO_HEADER)]
         for path in stale:
             print(f"out of date: {path} (run `python generate.py`)", file=sys.stderr)
         return 1 if stale else 0
     for relative in write_files(files, OUT):
         print(f"removed {OUT / relative}")
     print(f"Wrote {len(files)} files to {OUT}")
-    for relative in _stale_headers(headers):
-        if relative not in headers:
-            (CPP_OUT / relative).unlink()
-            print(f"removed {CPP_OUT / relative}")
-    CPP_OUT.mkdir(parents=True, exist_ok=True)
-    for relative, text in headers.items():
-        (CPP_OUT / relative).write_text(text, encoding="utf-8")
-    print(f"Wrote {len(headers)} files to {CPP_OUT}")
+    _write(CPP_OUT, headers, "*.h", CPP_HEADER)
+    _write(GO_OUT, go, "*.go", GO_HEADER)
     return 0
 
 
-def _stale_headers(headers: dict[str, str]) -> list[str]:
-    """Return the names in cpp/countdown_api that differ from `headers`: missing, changed, or left over."""
+def _write(directory: Path, files: dict[str, str], pattern: str, header: str) -> None:
+    """Write `files` ({name: text}) to `directory`, removing any generated file matching `pattern` they don't name."""
+    for name in _stale(directory, files, pattern, header):
+        if name not in files:
+            (directory / name).unlink()
+            print(f"removed {directory / name}")
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (directory / name).write_text(text, encoding="utf-8")
+    print(f"Wrote {len(files)} files to {directory}")
+
+
+def _stale(directory: Path, files: dict[str, str], pattern: str, header: str) -> list[str]:
+    """Return the names in `directory` that differ from `files`: missing, changed, or left over.
+
+    Left over is a file matching `pattern` that starts with `header` (one generate.py wrote) and that `files` doesn't
+    name.
+    """
     stale = [
         name
-        for name, text in headers.items()
-        if not (CPP_OUT / name).exists() or (CPP_OUT / name).read_text(encoding="utf-8") != text
+        for name, text in files.items()
+        if not (directory / name).exists() or (directory / name).read_text(encoding="utf-8") != text
     ]
     stale += [
         existing.name
-        for existing in sorted(CPP_OUT.glob("*.h"))
-        if existing.name not in headers and existing.read_text(encoding="utf-8").startswith(CPP_HEADER)
+        for existing in sorted(directory.glob(pattern))
+        if existing.name not in files and existing.read_text(encoding="utf-8").startswith(header)
     ]
     return stale
+
+
+def go_files(contract: dict[str, Any]) -> dict[str, str]:
+    """Return the Go package as {name in go/countdownapi: text}: what oapi-codegen writes from the OpenAPI document.
+
+    It runs as `go tool oapi-codegen`, the version go.mod pins, which `go` downloads (with the Go toolchain go.mod
+    asks for) the first time.
+    """
+    go = shutil.which("go")
+    if go is None:
+        msg = "go is missing: install Go (https://go.dev/dl/), which writes the Go package with oapi-codegen"
+        raise SystemExit(msg)
+    with tempfile.TemporaryDirectory() as directory:
+        document = Path(directory) / "openapi.json"
+        document.write_text(json.dumps(openapi_document(contract)))
+        config = Path(directory) / "oapi-codegen.yaml"
+        config.write_text(json.dumps(GO_CONFIG))  # JSON is YAML
+        command = [go, "tool", "oapi-codegen", "-config", config, document]
+        ran = subprocess.run(command, capture_output=True, text=True, check=False, cwd=ROOT)  # noqa: S603
+    if ran.returncode:
+        msg = f"oapi-codegen failed:\n{ran.stdout}{ran.stderr}"
+        raise SystemExit(msg)
+    return {"types.go": f"{GO_HEADER}\n\n{ran.stdout}"}
 
 
 def cpp_files(contract: dict[str, Any]) -> dict[str, str]:

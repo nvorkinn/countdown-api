@@ -1,7 +1,8 @@
 name: Regenerate
 
-# When a PR changes the contract (store.yaml or lua/) or the C++ templates, regenerate src/countdown_api and
-# cpp/countdown_api and push the result to the PR branch, so the reviewer sees the effect of the change in the same PR.
+# When a PR changes the contract (store.yaml or lua/), the C++ templates or a generator, regenerate src/countdown_api,
+# cpp/countdown_api and go/countdownapi and push the result to the PR branch, so the reviewer sees the effect of the
+# change in the same PR.
 on:
   pull_request:
     branches: [main]
@@ -14,6 +15,8 @@ on:
       - package-lock.json
       - openapitools.json
       - biome.json
+      - go.mod
+      - go.sum
 
 # One run per PR; a newer push cancels the older run.
 concurrency:
@@ -48,20 +51,25 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+      # oapi-codegen, which writes the Go package (go/countdownapi), runs as `go tool oapi-codegen`: go.mod pins it,
+      # and the Go it asks for.
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
       - name: Install openapi-codegen, ruff, openapi-typescript and openapi-generator
         run: |
           uv sync --frozen --no-install-project
           npm ci
-      - name: Regenerate src/countdown_api and cpp/countdown_api
+      - name: Regenerate src/countdown_api, cpp/countdown_api and go/countdownapi
         run: uv run --frozen --no-sync python generate.py
       - name: Commit the changes to the PR branch
         run: |
-          if [ -z "$(git status --porcelain -- src/countdown_api cpp/countdown_api)" ]; then
+          if [ -z "$(git status --porcelain -- src/countdown_api cpp/countdown_api go/countdownapi)" ]; then
             echo "Generated code is already up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/countdown_api cpp/countdown_api
-          git commit -m "Regenerate src/countdown_api and cpp/countdown_api from store.yaml"
+          git add src/countdown_api cpp/countdown_api go/countdownapi
+          git commit -m "Regenerate src/countdown_api, cpp/countdown_api and go/countdownapi from store.yaml"
           git push

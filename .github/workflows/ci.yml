@@ -27,6 +27,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+      # oapi-codegen, which writes the Go package (go/countdownapi), runs as `go tool oapi-codegen`: go.mod pins it,
+      # and the Go it asks for.
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
       # openapi-codegen comes from a release of its repository, whose hash uv.lock records; the dev group also has
       # ruff (which generate.py formats with), pytest and jsonschema.
       - name: Install the dev tools and the package
@@ -35,10 +40,13 @@ jobs:
       # package-lock.json; the command downloads the openapi-generator openapitools.json pins when it first runs.
       - name: Install openapi-typescript, TypeScript, Biome and openapi-generator
         run: npm ci
-      # src/countdown_api and cpp/countdown_api are committed, so they have to be what generate.py writes from
-      # store.yaml (and lua/, and templates/cpp): `python generate.py` brings them up to date.
-      - name: Check src/countdown_api and cpp/countdown_api are up to date with store.yaml
+      # src/countdown_api, cpp/countdown_api and go/countdownapi are committed, so they have to be what generate.py
+      # writes from store.yaml (and lua/, and templates/cpp): `python generate.py` brings them up to date.
+      - name: Check src/countdown_api, cpp/countdown_api and go/countdownapi are up to date with store.yaml
         run: uv run --frozen python generate.py --check
+      # go.mod and go.sum name exactly what go/countdownapi and oapi-codegen need: `go mod tidy` brings them up to date.
+      - name: Check go.mod and go.sum are tidy
+        run: go mod tidy -diff
       # tsconfig.json: strict, noUncheckedIndexedAccess and exactOptionalPropertyTypes.
       - name: Type-check the TypeScript types and client
         run: npx --no-install tsc -p .
@@ -52,8 +60,9 @@ jobs:
         run: |
           uv run --frozen ruff check --output-format=github .
           uv run --frozen ruff format --check --diff .
-      # Every canonical example is what the schemas allow (jsonschema and the generated models both), under the key
-      # and TTL the contract gives it; and the C++ headers, built with the runner's compiler, write those examples.
+      # Every canonical example is what the schemas allow (jsonschema, the generated models and the Go types, which
+      # write back what the schemas allow, all three), under the key and TTL the contract gives it; and the C++
+      # headers, built with the runner's compiler, write those examples.
       - name: Test the contract
         run: uv run --frozen pytest -q
       - name: Build the wheel
