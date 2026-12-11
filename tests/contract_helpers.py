@@ -56,33 +56,41 @@ def check_model(name: str, value: Any) -> Any:  # noqa: ANN401 -- any JSON, and 
 _GO_TYPE = re.compile(r"^type ([A-Z]\w*) ", re.MULTILINE)
 
 
-@cache
-def go_checker() -> Path | None:
-    """Build tests/go/main.go against go/countdownapi and return the program, or None without Go."""
+def build_go(name: str, files: dict[str, str], *, tags: str = "") -> Path | None:
+    """Build a Go program of `files` ({name: source}) against this repository's Go packages; None without Go.
+
+    It is a module of its own, in a workspace with this repository's, so it imports go/countdownapi (and
+    go/countdownapi/keys) as they are here, on the Go this repository's go.mod asks for.
+    """
     go = shutil.which("go")
     if go is None:
         return None
-    directory = Path(tempfile.mkdtemp(prefix="countdown-api-go-"))
+    directory = Path(tempfile.mkdtemp(prefix=f"countdown-api-{name}-"))
     atexit.register(shutil.rmtree, directory, ignore_errors=True)
+    version = re.search(r"^go (\S+)$", (ROOT / "go.mod").read_text("utf-8"), re.MULTILINE)
+    go_line = f"go {version[1]}\n" if version else ""
+    (directory / "go.mod").write_text(f"module {name}\n\n{go_line}")
+    (directory / "go.work").write_text(f"{go_line}\nuse (\n\t.\n\t{ROOT}\n)\n")
+    for file, source in files.items():
+        (directory / file).write_text(source)
+    program = directory / name
+    subprocess.run([go, "build", "-tags", tags, "-o", str(program), "."], cwd=directory, check=True)  # noqa: S603
+    return program
+
+
+@cache
+def go_checker() -> Path | None:
+    """Build tests/go/main.go against go/countdownapi and return the program, or None without Go."""
     package = ROOT / "go" / "countdownapi"
     names = sorted({name for path in package.glob("*.go") for name in _GO_TYPE.findall(path.read_text("utf-8"))})
     entries = "".join(f'\t"{name}": func() any {{ return new(api.{name}) }},\n' for name in names)
-    # Its own module, in a workspace with this repository's, so it imports go/countdownapi as it is here, on the Go
-    # this repository's go.mod asks for.
-    version = re.search(r"^go (\S+)$", (ROOT / "go.mod").read_text("utf-8"), re.MULTILINE)
-    go_line = f"go {version[1]}\n" if version else ""
-    (directory / "go.mod").write_text(f"module check\n\n{go_line}")
-    (directory / "go.work").write_text(f"{go_line}\nuse (\n\t.\n\t{ROOT}\n)\n")
-    (directory / "schemas.go").write_text(
+    schemas = (
         "//go:build countdownapi_check\n\npackage main\n\n"
         'import api "github.com/nvorkinn/countdown-api/go/countdownapi"\n\n'
         f"var schemas = map[string]func() any{{\n{entries}}}\n"
     )
-    shutil.copy(ROOT / "tests" / "go" / "main.go", directory / "main.go")
-    program = directory / "check"
-    command = [go, "build", "-tags", "countdownapi_check", "-o", str(program), "."]
-    subprocess.run(command, cwd=directory, check=True)  # noqa: S603
-    return program
+    main = (ROOT / "tests" / "go" / "main.go").read_text("utf-8")
+    return build_go("check", {"main.go": main, "schemas.go": schemas}, tags="countdownapi_check")
 
 
 def check_go(name: str, value: Any) -> Any:  # noqa: ANN401 -- any JSON
