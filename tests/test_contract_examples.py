@@ -1441,10 +1441,13 @@ def test_bikes_cover_docked_and_dockless_schemes_whatever_the_city() -> None:
 def test_a_vehicle_is_one_of_the_kinds_and_a_station_counts_every_kind() -> None:
     station = BIKES["positions"][0]["value"]["stations"][0]
     assert set(station["available"]) == set(contract()["$defs"]["VehicleKind"]["enum"])
-    # A count left out is none.
-    assert check_model("VehicleCounts", {"bike": 2}).ebike == 0
     vehicle = BIKES["positions"][0]["value"]["vehicles"][0]
     jsonschema = pytest.importorskip("jsonschema")
+    # Every kind is always there, a kind with none as 0: a count left out is refused.
+    with pytest.raises(jsonschema.ValidationError):
+        check_schema("VehicleCounts", {"bike": 2})
+    with pytest.raises(ValidationError):
+        check_model("VehicleCounts", {"bike": 2})
     for bad in ({**vehicle, "kind": "car"}, {**vehicle, "distance": 1001}):
         with pytest.raises(jsonschema.ValidationError):
             check_schema("BikeVehicle", bad)

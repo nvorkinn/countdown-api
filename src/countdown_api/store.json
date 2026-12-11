@@ -4807,7 +4807,8 @@
           "minimum": 0,
           "default": 0
         }
-      }
+      },
+      "required": ["bike", "ebike", "scooter", "cargo_bike", "moped", "other"]
     },
     "BikeSystem": {
       "description": "A GBFS system with something stored at the position: a scheme in a city (Citi Bike, Oslo Bysykkel, Voi Oslo), from its system_information.",

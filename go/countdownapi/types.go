@@ -2980,12 +2980,12 @@ type UpdateChannelChange struct {
 
 // VehicleCounts How many of each kind (VehicleKind) a station has to rent now; a kind it has none of is 0, so every kind is always there to read.
 type VehicleCounts struct {
-	Bike      *int `json:"bike,omitempty"`
-	CargoBike *int `json:"cargo_bike,omitempty"`
-	Ebike     *int `json:"ebike,omitempty"`
-	Moped     *int `json:"moped,omitempty"`
-	Other     *int `json:"other,omitempty"`
-	Scooter   *int `json:"scooter,omitempty"`
+	Bike      int `json:"bike"`
+	CargoBike int `json:"cargo_bike"`
+	Ebike     int `json:"ebike"`
+	Moped     int `json:"moped"`
+	Other     int `json:"other"`
+	Scooter   int `json:"scooter"`
 }
 
 // VehicleKind What a shared vehicle is, from its GBFS vehicle type's form_factor and propulsion_type: a bicycle is a bike pedalled by hand (human) and an ebike with any motor (electric_assist, electric); a scooter is any scooter (scooter, scooter_standing, scooter_seated); a cargo_bicycle is a cargo_bike whatever drives it; a moped is a moped; and anything else GBFS names but a car is other. Cars (car sharing) aren't stored. A feed with no vehicle types (GBFS 1.x, 2.0) counts a station's vehicles as bikes, and its electric ones as ebikes where it says how many (Lyft's num_ebikes_available), and a vehicle away from a station as other.

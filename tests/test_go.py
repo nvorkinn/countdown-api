@@ -47,3 +47,12 @@ def test_a_field_the_schema_doesnt_have_is_refused(go: str) -> None:  # noqa: AR
     ran = subprocess.run([program, "FrameReport"], input=value, capture_output=True, text=True, check=False)  # noqa: S603
     assert ran.returncode == 1
     assert 'unknown field "extra"' in ran.stderr
+
+
+def test_vehicle_counts_write_every_kind_even_at_zero(go: str) -> None:  # noqa: ARG001 -- needs Go
+    # An empty VehicleCounts{} in Go: every kind is always there to read, so each is written, as 0.
+    program = go_checker()
+    assert program is not None
+    ran = subprocess.run([program, "VehicleCounts"], input="{}", capture_output=True, text=True, check=True)  # noqa: S603
+    kinds = ("bike", "ebike", "scooter", "cargo_bike", "moped", "other")
+    assert json.loads(ran.stdout) == dict.fromkeys(kinds, 0)
