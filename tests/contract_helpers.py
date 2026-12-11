@@ -1,11 +1,17 @@
 """What the contract's tests share: store.yaml itself, and checking a value against one of its schemas.
 
-`check(schema, value)` checks a JSON value both ways a consumer might: against the schema itself with jsonschema
-(which the tests skip without; this repository's CI has it), and with the schema's Pydantic model in
-countdown_api.models, as it would arrive from Redis (its JSON).
+`check(schema, value)` checks a JSON value every way a consumer might: against the schema itself with jsonschema
+(which the tests skip without; this repository's CI has it), with the schema's Pydantic model in
+countdown_api.models, as it would arrive from Redis (its JSON), and with the schema's Go type in go/countdownapi
+(which it leaves out without Go; this repository's CI has it, and test_go.py says when it is skipped).
 """
 
+import atexit
 import json
+import re
+import shutil
+import subprocess
+import tempfile
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -47,7 +53,57 @@ def check_model(name: str, value: Any) -> Any:  # noqa: ANN401 -- any JSON, and 
     return TypeAdapter(getattr(models, name)).validate_json(json.dumps(value))
 
 
+_GO_TYPE = re.compile(r"^type ([A-Z]\w*) ", re.MULTILINE)
+
+
+@cache
+def go_checker() -> Path | None:
+    """Build tests/go/main.go against go/countdownapi and return the program, or None without Go."""
+    go = shutil.which("go")
+    if go is None:
+        return None
+    directory = Path(tempfile.mkdtemp(prefix="countdown-api-go-"))
+    atexit.register(shutil.rmtree, directory, ignore_errors=True)
+    package = ROOT / "go" / "countdownapi"
+    names = sorted({name for path in package.glob("*.go") for name in _GO_TYPE.findall(path.read_text("utf-8"))})
+    entries = "".join(f'\t"{name}": func() any {{ return new(api.{name}) }},\n' for name in names)
+    # Its own module, in a workspace with this repository's, so it imports go/countdownapi as it is here, on the Go
+    # this repository's go.mod asks for.
+    version = re.search(r"^go (\S+)$", (ROOT / "go.mod").read_text("utf-8"), re.MULTILINE)
+    go_line = f"go {version[1]}\n" if version else ""
+    (directory / "go.mod").write_text(f"module check\n\n{go_line}")
+    (directory / "go.work").write_text(f"{go_line}\nuse (\n\t.\n\t{ROOT}\n)\n")
+    (directory / "schemas.go").write_text(
+        "//go:build countdownapi_check\n\npackage main\n\n"
+        'import api "github.com/nvorkinn/countdown-api/go/countdownapi"\n\n'
+        f"var schemas = map[string]func() any{{\n{entries}}}\n"
+    )
+    shutil.copy(ROOT / "tests" / "go" / "main.go", directory / "main.go")
+    program = directory / "check"
+    command = [go, "build", "-tags", "countdownapi_check", "-o", str(program), "."]
+    subprocess.run(command, cwd=directory, check=True)  # noqa: S603
+    return program
+
+
+def check_go(name: str, value: Any) -> Any:  # noqa: ANN401 -- any JSON
+    """Return `value` as the schema `name`'s Go type writes it back, having read it; None without Go.
+
+    Fail if the type can't read it (a field it doesn't have, a value of another type) or writes back what the
+    schema doesn't allow.
+    """
+    program = go_checker()
+    if program is None:
+        return None
+    ran = subprocess.run([program, name], input=json.dumps(value), capture_output=True, text=True, check=False)  # noqa: S603
+    if ran.returncode:
+        pytest.fail(f"go/countdownapi: {ran.stderr.strip()}")
+    written = json.loads(ran.stdout)
+    check_schema(name, written)
+    return written
+
+
 def check(name: str, value: Any) -> Any:  # noqa: ANN401 -- any JSON
-    """Fail unless `value` is what the schema `name` allows, both ways; return what its model makes of it."""
+    """Fail unless `value` is what the schema `name` allows, every way; return what its model makes of it."""
     check_schema(name, value)
+    check_go(name, value)
     return check_model(name, value)
