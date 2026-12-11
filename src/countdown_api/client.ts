@@ -417,6 +417,18 @@ export function getArrivals(
 }
 
 /**
+ * The device's nearby bikes and scooters.
+ *
+ * `GET /api/devices/bikes`, with the device's secret.
+ */
+export function getBikes(
+  client: Client,
+  options: RequestOptions = {},
+): Promise<Result<operations["getBikes"]["responses"][200]["content"]["application/json"]>> {
+  return request(client, { ...options, method: "GET", path: "/api/devices/bikes", secret: true, json: true });
+}
+
+/**
  * The device's notices.
  *
  * `GET /api/devices/notices`, with the device's secret.

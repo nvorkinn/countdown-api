@@ -102,6 +102,7 @@
       "enabled": true,
       "pinned": ["abels_taarn"]
     },
+    "bikes": null,
     "update_channel": "stable"
   },
   "save": {

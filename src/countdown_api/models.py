@@ -196,6 +196,148 @@ class BankHolidayDivision(BaseModel):
     events: list[BankHoliday]
 
 
+class BikePosition(BaseModel):
+    """A position, in degrees (WGS 84), as GBFS and a phone's Geolocation API give one."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    latitude: Annotated[float, Field(ge=-90, le=90)]
+    longitude: Annotated[float, Field(ge=-180, le=180)]
+
+
+class VehicleCounts(BaseModel):
+    """The ``VehicleCounts`` object.
+
+    How many of each kind (VehicleKind) a station has to rent now; a kind it has none of is 0, so every
+    kind is always there to read.
+    """
+
+    bike: Annotated[int, Field(ge=0)] = 0
+    ebike: Annotated[int, Field(ge=0)] = 0
+    scooter: Annotated[int, Field(ge=0)] = 0
+    cargo_bike: Annotated[int, Field(ge=0)] = 0
+    moped: Annotated[int, Field(ge=0)] = 0
+    other: Annotated[int, Field(ge=0)] = 0
+
+
+class BikeStation(BaseModel):
+    """The ``BikeStation`` object.
+
+    A docking station near the position, from its system's station_information (where it is, its name
+    and size) and station_status (what it has now).
+    """
+
+    system_id: Annotated[str, Field(min_length=1)] = Field(description="Its system's id (BikeSystem's).")
+    id: Annotated[str, Field(min_length=1)] = Field(description="Its GBFS station_id, unique within its system.")
+    name: Annotated[str, Field(min_length=1)] = Field(
+        description=(
+            'As its system names it ("W 41 St & 8 Ave", "Olaf Ryes plass"); in the rider\'s language where a GBFS 3.0 '
+            "feed gives several, else its first."
+        ),
+    )
+    latitude: float
+    longitude: float
+    distance: Annotated[int, Field(ge=0, le=1000)] = Field(
+        description="How far it is from the position, in metres, as the crow flies.",
+    )
+    capacity: Annotated[int, Field(ge=0)] | None = Field(
+        default=None,
+        description="How many docks it has; null where its feed doesn't say.",
+    )
+    available: VehicleCounts = Field(
+        description=(
+            "How many of each kind (VehicleKind) a station has to rent now; a kind it has none of is 0, so every kind "
+            "is always there to read."
+        ),
+    )
+    docks_available: Annotated[int, Field(ge=0)] | None = Field(
+        default=None,
+        description="How many empty docks there are to return to; null where its feed doesn't say.",
+    )
+    renting: bool = Field(
+        description="Whether it's renting vehicles out now (station_status's is_renting and is_installed both true).",
+    )
+    returning: bool = Field(
+        description="Whether it's taking vehicles back now (is_returning and is_installed both true).",
+    )
+    reported_at: datetime | None = Field(
+        default=None,
+        description="When the station last reported its status (station_status's last_reported); null where unknown.",
+    )
+
+
+class BikeSystem(BaseModel):
+    """The ``BikeSystem`` object.
+
+    A GBFS system with something stored at the position: a scheme in a city (Citi Bike, Oslo Bysykkel,
+    Voi Oslo), from its system_information.
+    """
+
+    id: Annotated[str, Field(min_length=1)] = Field(
+        description='Its GBFS system_id ("lyft_nyc", "oslobysykkel", "voioslo"), which its stations and vehicles name.',
+    )
+    name: Annotated[str, Field(min_length=1)] = Field(
+        description='Its name for riders ("Citi Bike", "Oslo Bysykkel", "Voi").',
+    )
+    operator: str | None = Field(
+        default=None,
+        description='Who runs it ("Lyft", "UIP Oslo Bysykkel AS"), from its system_information; null if unsaid.',
+    )
+    attribution: str | None = Field(
+        default=None,
+        description=(
+            'The credit its terms ask a reader to show with its data ("Data: Lime"), from its system_information\'s '
+            "attribution_organization_name, or the provider's own note of what the terms ask; null where none is "
+            "asked. The Bikes tab shows each system's, small, under the map."
+        ),
+    )
+
+
+VehicleKind = Literal["bike", "ebike", "scooter", "cargo_bike", "moped", "other"]
+"""What a shared vehicle is, from its GBFS vehicle type's form_factor and propulsion_type: a bicycle is
+a bike pedalled by hand (human) and an ebike with any motor (electric_assist, electric); a scooter
+is any scooter (scooter, scooter_standing, scooter_seated); a cargo_bicycle is a cargo_bike whatever
+drives it; a moped is a moped; and anything else GBFS names but a car is other. Cars (car sharing)
+aren't stored. A feed with no vehicle types (GBFS 1.x, 2.0) counts a station's vehicles as bikes,
+and its electric ones as ebikes where it says how many (Lyft's num_ebikes_available), and a vehicle
+away from a station as other.
+"""
+
+
+class BikeVehicle(BaseModel):
+    """The ``BikeVehicle`` object.
+
+    A vehicle to rent that's parked away from any station near the position (a dockless scheme's, from
+    its system's vehicle_status, or free_bike_status before GBFS 3.0), and neither reserved nor
+    disabled. GBFS changes a vehicle's id after each trip, so none is kept: a reader tells them apart by
+    where they are.
+    """
+
+    system_id: Annotated[str, Field(min_length=1)] = Field(description="Its system's id (BikeSystem's).")
+    kind: VehicleKind = Field(
+        description=(
+            "What a shared vehicle is, from its GBFS vehicle type's form_factor and propulsion_type: a bicycle is a "
+            "bike pedalled by hand (human) and an ebike with any motor (electric_assist, electric); a scooter is any "
+            "scooter (scooter, scooter_standing, scooter_seated); a cargo_bicycle is a cargo_bike whatever drives it; "
+            "a moped is a moped; and anything else GBFS names but a car is other. Cars (car sharing) aren't stored. A "
+            "feed with no vehicle types (GBFS 1.x, 2.0) counts a station's vehicles as bikes, and its electric ones as"
+            " ebikes where it says how many (Lyft's num_ebikes_available), and a vehicle away from a station as other."
+        ),
+    )
+    latitude: float
+    longitude: float
+    distance: Annotated[int, Field(ge=0, le=1000)] = Field(
+        description="How far it is from the position, in metres, as the crow flies.",
+    )
+    range: Annotated[int, Field(ge=0)] | None = Field(
+        default=None,
+        description=(
+            "How far it can go on its battery, in metres (current_range_meters); null for one with no motor, or where "
+            "its feed doesn't say."
+        ),
+    )
+
+
 class BinCollection(BaseModel):
     """One kind of waste's collection days."""
 
@@ -444,11 +586,12 @@ ConfigSection = Literal[
     "holidays",
     "lights",
     "podcasts",
+    "bikes",
 ]
 """A part of a config that's saved on its own (putConfigSection): a top-level field that isn't read-
 only or the server's (`interval`, `timezone`), named as in ConfigResponse. Only those the device's
 type has: a touchscreen has `clock_format`, `language`, `arrivals`, `weather`, `notice_board`,
-`parcels`, `style`, `display`, `lyrics`, `holidays`, `lights` and `podcasts`.
+`parcels`, `style`, `display`, `lyrics`, `holidays`, `lights`, `podcasts` and `bikes`.
 """
 
 
@@ -595,6 +738,42 @@ class DeviceArrivals(BaseModel):
     """
 
     stops: list[StopArrivals]
+
+
+class StoredBikes(BaseModel):
+    """The ``StoredBikes`` object.
+
+    The value of v1:bikes:<position>: the shared bikes and scooters within 1,000 metres of the position,
+    as of fetched_at. Its stations are the nearest 30 at most and its vehicles the nearest 50 at most,
+    so a dense city centre stays a small value; a reader showing fewer (the bikes card's nearest five
+    stations) takes the first.
+    """
+
+    fetched_at: datetime
+    position: BikePosition = Field(
+        description="A position, in degrees (WGS 84), as GBFS and a phone's Geolocation API give one.",
+    )
+    systems: list[BikeSystem] = Field(
+        description="Every system with a station or vehicle here, in no particular order; none with nothing near.",
+    )
+    stations: Annotated[list[BikeStation], Field(max_length=30)] = Field(
+        description="The docking stations, nearest first, whatever their system; one renting nothing is still here.",
+    )
+    vehicles: Annotated[list[BikeVehicle], Field(max_length=50)] = Field(
+        description="The vehicles away from any station, nearest first, whatever their system or kind.",
+    )
+
+
+class DeviceBikes(BaseModel):
+    """The ``DeviceBikes`` object.
+
+    A device's nearby bikes and scooters (getBikes): what v1:bikes:<position> holds for its config's
+    bikes.position.
+    """
+
+    bikes: StoredBikes | None = Field(
+        description="As stored; null with bike share off, with no position set, or with nothing stored yet.",
+    )
 
 
 class StoredBackground(BaseModel):
@@ -2395,6 +2574,22 @@ class TailscaleKey(BaseModel):
     expires_in: Annotated[int, Field(gt=0)] = Field(description="The seconds the key can still be used for.")
 
 
+class TouchscreenBikes(BaseModel):
+    """The ``TouchscreenBikes`` object.
+
+    A touchscreen's bike share, as its owner set it: whether the bikes card and the Bikes tab show, and
+    the position they're around, usually the home's front door, which the setup's location step or the
+    settings site's map sets. Both show only while it's on and it has a position; the card goes in the
+    departure boards' carousel, after the stops.
+    """
+
+    enabled: bool = Field(default=True, description="Whether the card and the tab show. Left out is on.")
+    position: BikePosition | None = Field(
+        default=None,
+        description="Where to look around, and where the Bikes tab's map is centred; null or left out is not set yet.",
+    )
+
+
 class TouchscreenQuietHours(BaseModel):
     """The ``TouchscreenQuietHours`` object.
 
@@ -2606,6 +2801,14 @@ class TouchscreenConfig(ConfigBase):
             "Which Home Assistant lights the touchscreen may control. The server always sends it; null or left out is "
             "no light controls, so a config from before it was added reads the same, and a whole save (putConfig) that"
             " leaves it out keeps it as it is."
+        ),
+    )
+    bikes: TouchscreenBikes | None = Field(
+        default=None,
+        description=(
+            "Its bike share: the bikes card among the departure boards and the Bikes tab, around a position. The "
+            "server always sends it; null or left out is off, so a config from before it was added reads the same, and"
+            " a whole save (putConfig) that leaves it out keeps it as it is."
         ),
     )
     update_channel: UpdateChannel = Field(

@@ -18,7 +18,8 @@
     "address": "The notice board's household address, for a Norwegian board with one set (NoticeBoardAddress), as \"<street>|<house_number>|<postcode>|<city>\" (\"Thorvald Meyers gate|10|0555|Oslo\"): what the bins provider asks Binable for its collection days. Never logged.",
     "nrk": "Touchscreen device ids with podcasts on (TouchscreenPodcasts) whose owner's account has NRK linked.",
     "mta": "MTA New York City Transit subway station ids: MTA: and the station's GTFS parent stop id (MTA:127, Times Sq-42 St), whose departures both ways the MTA provider reads from MTA's GTFS-realtime feeds.",
-    "lametro": "LA Metro (Los Angeles County Metropolitan Transportation Authority) stop ids, rail and bus, each naming its feed, as Metro's rail and bus GTFS stop ids overlap (81403 is in both): LAMETRO:rail: and a Metro Rail station's GTFS parent station (LAMETRO:rail:80122S, 7th Street / Metro Center Station), whose departures both ways, from all of its platforms, the LA Metro provider reads; or LAMETRO:bus: and a bus stop's GTFS stop_id (LAMETRO:bus:3), one side of the street, as Metro's bus stops have no parent stations."
+    "lametro": "LA Metro (Los Angeles County Metropolitan Transportation Authority) stop ids, rail and bus, each naming its feed, as Metro's rail and bus GTFS stop ids overlap (81403 is in both): LAMETRO:rail: and a Metro Rail station's GTFS parent station (LAMETRO:rail:80122S, 7th Street / Metro Center Station), whose departures both ways, from all of its platforms, the LA Metro provider reads; or LAMETRO:bus: and a bus stop's GTFS stop_id (LAMETRO:bus:3), one side of the street, as Metro's bus stops have no parent stations.",
+    "bikes": "The positions the paired touchscreens with bike share on (TouchscreenBikes) show it around: each touchscreen's bikes.position, latitude and longitude rounded to 4 decimal places (about 11 metres) and joined by a comma (\"40.7580,-73.9855\", \"59.9227,10.7586\"), so two touchscreens in one building share a member. Never logged."
   },
   "keys": {
     "subscription": {
@@ -274,6 +275,20 @@
         "departures_lametro_bus.json"
       ],
       "description": "A stop's next departures, soonest first, whichever country and mode. A stop with nothing due is still written, with no departures, so \"nothing due\" isn't taken for \"no data\"."
+    },
+    "bikes": {
+      "pattern": "v1:bikes:{position}",
+      "params": {
+        "position": "a member of v1:sub:bikes, as the broker writes it (\"40.7580,-73.9855\")."
+      },
+      "redis": "string",
+      "value": "StoredBikes",
+      "encoding": "json",
+      "ttl_s": 180,
+      "written_by": "the bike-share provider, for every position in v1:sub:bikes, about once a minute (most GBFS feeds' own ttl is 60 seconds)",
+      "read_by": "the bikes card and the Bikes tab, through the broker's getBikes",
+      "examples": ["bikes.json"],
+      "description": "The shared bikes and scooters within 1,000 metres of a position, from every GBFS (General Bikeshare Feed Specification) system that has any there, whatever its city, operator or GBFS version, mapped to one shape: the docking stations nearest first with what each has to rent and room to return, and the vehicles parked away from any station (a dockless scheme's) nearest first. Which systems serve a position is the provider's own business (MobilityData's systems.csv, Entur's mobility API for Norway, or its own list). A position with nothing near is written too, with no systems, stations or vehicles, so \"nothing near\" isn't taken for \"no data\"."
     },
     "weather": {
       "pattern": "v1:weather:{weather_key}",
@@ -1844,6 +1859,40 @@
           }
         },
         "x-examples": ["device_panels.json"]
+      }
+    },
+    "/api/devices/bikes": {
+      "get": {
+        "operationId": "getBikes",
+        "summary": "The device's nearby bikes and scooters.",
+        "description": "What the store has at the device's bike-share position (its config's bikes.position, rounded as v1:sub:bikes has it): v1:bikes:<position> as the provider stored it, for the bikes card and the Bikes tab. Null with bike share off, with no position set, or with nothing stored yet (its provider is down, or the position is new).",
+        "security": [
+          {
+            "deviceSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The device's nearby bikes and scooters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/$defs/DeviceBikes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A missing or unknown secret."
+          },
+          "409": {
+            "description": "The device isn't paired yet, so it has no config to read."
+          },
+          "503": {
+            "description": "The store couldn't be reached; try again shortly."
+          }
+        },
+        "x-examples": ["device_bikes.json"]
       }
     },
     "/api/devices/notices": {
@@ -3692,10 +3741,11 @@
         "lyrics",
         "holidays",
         "lights",
-        "podcasts"
+        "podcasts",
+        "bikes"
       ],
       "type": "string",
-      "description": "A part of a config that's saved on its own (putConfigSection): a top-level field that isn't read-only or the server's (`interval`, `timezone`), named as in ConfigResponse. Only those the device's type has: a touchscreen has `clock_format`, `language`, `arrivals`, `weather`, `notice_board`, `parcels`, `style`, `display`, `lyrics`, `holidays`, `lights` and `podcasts`."
+      "description": "A part of a config that's saved on its own (putConfigSection): a top-level field that isn't read-only or the server's (`interval`, `timezone`), named as in ConfigResponse. Only those the device's type has: a touchscreen has `clock_format`, `language`, `arrivals`, `weather`, `notice_board`, `parcels`, `style`, `display`, `lyrics`, `holidays`, `lights`, `podcasts` and `bikes`."
     },
     "SearchResult": {
       "description": "One result of a picker's search (searchStops, searchPlaces), the same in both: what to show (`name` over `subtitle`, indented under the result before it when `indent`) and what picking it saves (`value`, in the config's own shape).",
@@ -4439,6 +4489,18 @@
           "default": null,
           "description": "Which Home Assistant lights the touchscreen may control. The server always sends it; null or left out is no light controls, so a config from before it was added reads the same, and a whole save (putConfig) that leaves it out keeps it as it is."
         },
+        "bikes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TouchscreenBikes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its bike share: the bikes card among the departure boards and the Bikes tab, around a position. The server always sends it; null or left out is off, so a config from before it was added reads the same, and a whole save (putConfig) that leaves it out keeps it as it is."
+        },
         "update_channel": {
           "$ref": "#/$defs/UpdateChannel",
           "default": "stable",
@@ -4664,6 +4726,292 @@
         }
       },
       "required": ["entity_id"]
+    },
+    "TouchscreenBikes": {
+      "description": "A touchscreen's bike share, as its owner set it: whether the bikes card and the Bikes tab show, and the position they're around, usually the home's front door, which the setup's location step or the settings site's map sets. Both show only while it's on and it has a position; the card goes in the departure boards' carousel, after the stops.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the card and the tab show. Left out is on."
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BikePosition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where to look around, and where the Bikes tab's map is centred; null or left out is not set yet."
+        }
+      }
+    },
+    "BikePosition": {
+      "description": "A position, in degrees (WGS 84), as GBFS and a phone's Geolocation API give one.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": ["latitude", "longitude"]
+    },
+    "VehicleKind": {
+      "enum": ["bike", "ebike", "scooter", "cargo_bike", "moped", "other"],
+      "type": "string",
+      "description": "What a shared vehicle is, from its GBFS vehicle type's form_factor and propulsion_type: a bicycle is a bike pedalled by hand (human) and an ebike with any motor (electric_assist, electric); a scooter is any scooter (scooter, scooter_standing, scooter_seated); a cargo_bicycle is a cargo_bike whatever drives it; a moped is a moped; and anything else GBFS names but a car is other. Cars (car sharing) aren't stored. A feed with no vehicle types (GBFS 1.x, 2.0) counts a station's vehicles as bikes, and its electric ones as ebikes where it says how many (Lyft's num_ebikes_available), and a vehicle away from a station as other."
+    },
+    "VehicleCounts": {
+      "description": "How many of each kind (VehicleKind) a station has to rent now; a kind it has none of is 0, so every kind is always there to read.",
+      "type": "object",
+      "properties": {
+        "bike": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "ebike": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "scooter": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "cargo_bike": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "moped": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "other": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    },
+    "BikeSystem": {
+      "description": "A GBFS system with something stored at the position: a scheme in a city (Citi Bike, Oslo Bysykkel, Voi Oslo), from its system_information.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Its GBFS system_id (\"lyft_nyc\", \"oslobysykkel\", \"voioslo\"), which its stations and vehicles name."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Its name for riders (\"Citi Bike\", \"Oslo Bysykkel\", \"Voi\")."
+        },
+        "operator": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who runs it (\"Lyft\", \"UIP Oslo Bysykkel AS\"), from its system_information; null if unsaid."
+        },
+        "attribution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The credit its terms ask a reader to show with its data (\"Data: Lime\"), from its system_information's attribution_organization_name, or the provider's own note of what the terms ask; null where none is asked. The Bikes tab shows each system's, small, under the map."
+        }
+      },
+      "required": ["id", "name"]
+    },
+    "BikeStation": {
+      "description": "A docking station near the position, from its system's station_information (where it is, its name and size) and station_status (what it has now).",
+      "type": "object",
+      "properties": {
+        "system_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Its system's id (BikeSystem's)."
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Its GBFS station_id, unique within its system."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "As its system names it (\"W 41 St & 8 Ave\", \"Olaf Ryes plass\"); in the rider's language where a GBFS 3.0 feed gives several, else its first."
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "distance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "How far it is from the position, in metres, as the crow flies."
+        },
+        "capacity": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many docks it has; null where its feed doesn't say."
+        },
+        "available": {
+          "$ref": "#/$defs/VehicleCounts",
+          "description": "What it has to rent now (station_status's vehicle_types_available, or num_bikes_available)."
+        },
+        "docks_available": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many empty docks there are to return to; null where its feed doesn't say."
+        },
+        "renting": {
+          "type": "boolean",
+          "description": "Whether it's renting vehicles out now (station_status's is_renting and is_installed both true)."
+        },
+        "returning": {
+          "type": "boolean",
+          "description": "Whether it's taking vehicles back now (is_returning and is_installed both true)."
+        },
+        "reported_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When the station last reported its status (station_status's last_reported); null where unknown."
+        }
+      },
+      "required": ["system_id", "id", "name", "latitude", "longitude", "distance", "available", "renting", "returning"]
+    },
+    "BikeVehicle": {
+      "description": "A vehicle to rent that's parked away from any station near the position (a dockless scheme's, from its system's vehicle_status, or free_bike_status before GBFS 3.0), and neither reserved nor disabled. GBFS changes a vehicle's id after each trip, so none is kept: a reader tells them apart by where they are.",
+      "type": "object",
+      "properties": {
+        "system_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Its system's id (BikeSystem's)."
+        },
+        "kind": {
+          "$ref": "#/$defs/VehicleKind"
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "distance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "How far it is from the position, in metres, as the crow flies."
+        },
+        "range": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How far it can go on its battery, in metres (current_range_meters); null for one with no motor, or where its feed doesn't say."
+        }
+      },
+      "required": ["system_id", "kind", "latitude", "longitude", "distance"]
+    },
+    "StoredBikes": {
+      "description": "The value of v1:bikes:<position>: the shared bikes and scooters within 1,000 metres of the position, as of fetched_at. Its stations are the nearest 30 at most and its vehicles the nearest 50 at most, so a dense city centre stays a small value; a reader showing fewer (the bikes card's nearest five stations) takes the first.",
+      "type": "object",
+      "properties": {
+        "fetched_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "position": {
+          "$ref": "#/$defs/BikePosition",
+          "description": "The position looked around, rounded as its key has it; every distance is from here."
+        },
+        "systems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BikeSystem"
+          },
+          "description": "Every system with a station or vehicle here, in no particular order; none with nothing near."
+        },
+        "stations": {
+          "type": "array",
+          "maxItems": 30,
+          "items": {
+            "$ref": "#/$defs/BikeStation"
+          },
+          "description": "The docking stations, nearest first, whatever their system; one renting nothing is still here."
+        },
+        "vehicles": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/BikeVehicle"
+          },
+          "description": "The vehicles away from any station, nearest first, whatever their system or kind."
+        }
+      },
+      "required": ["fetched_at", "position", "systems", "stations", "vehicles"]
     },
     "TouchscreenPodcasts": {
       "description": "A touchscreen's Podcasts tab, as its owner set it: whether it shows, and which NRK shows are pinned to it. The tab lists the owner's NRK favourites first, then the pinned shows that aren't among them.",
@@ -6460,6 +6808,24 @@
         }
       },
       "required": ["source", "id", "departures"]
+    },
+    "DeviceBikes": {
+      "description": "A device's nearby bikes and scooters (getBikes): what v1:bikes:<position> holds for its config's bikes.position.",
+      "type": "object",
+      "properties": {
+        "bikes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StoredBikes"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As stored; null with bike share off, with no position set, or with nothing stored yet."
+        }
+      },
+      "required": ["bikes"]
     },
     "DeviceNotices": {
       "description": "A device's notices (getNotices), as the store has them: what the notice board makes its notices from, not the notices themselves. A source that doesn't apply to the device is empty or null (TfL's for a device with no TfL stops, Entur's for one with no Entur stops; the Met Office's, TfL's roads, the flood warnings and the bank holidays for one whose postcode isn't a UK one, MET Norway's warnings for one whose postcode isn't a Norwegian one, the National Weather Service's for one whose postcode isn't a US ZIP code, the MTA's alerts for one with no MTA stops), as is one with nothing stored.",

@@ -434,6 +434,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/bikes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The device's nearby bikes and scooters.
+     * @description What the store has at the device's bike-share position (its config's bikes.position, rounded as v1:sub:bikes has it): v1:bikes:<position> as the provider stored it, for the bikes card and the Bikes tab. Null with bike share off, with no position set, or with nothing stored yet (its provider is down, or the position is new).
+     */
+    get: operations["getBikes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/devices/notices": {
     parameters: {
       query?: never;
@@ -1142,7 +1162,7 @@ export interface components {
     /** @description A config's version, as an HTTP ETag (quoted): it changes whenever anything in the config does, and only then. getConfig answers it, and a save sends it back as If-Match. */
     ConfigVersion: string;
     /**
-     * @description A part of a config that's saved on its own (putConfigSection): a top-level field that isn't read-only or the server's (`interval`, `timezone`), named as in ConfigResponse. Only those the device's type has: a touchscreen has `clock_format`, `language`, `arrivals`, `weather`, `notice_board`, `parcels`, `style`, `display`, `lyrics`, `holidays`, `lights` and `podcasts`.
+     * @description A part of a config that's saved on its own (putConfigSection): a top-level field that isn't read-only or the server's (`interval`, `timezone`), named as in ConfigResponse. Only those the device's type has: a touchscreen has `clock_format`, `language`, `arrivals`, `weather`, `notice_board`, `parcels`, `style`, `display`, `lyrics`, `holidays`, `lights`, `podcasts` and `bikes`.
      * @enum {string}
      */
     ConfigSection:
@@ -1161,7 +1181,8 @@ export interface components {
       | "lyrics"
       | "holidays"
       | "lights"
-      | "podcasts";
+      | "podcasts"
+      | "bikes";
     /** @description One result of a picker's search (searchStops, searchPlaces), the same in both: what to show (`name` over `subtitle`, indented under the result before it when `indent`) and what picking it saves (`value`, in the config's own shape). */
     SearchResult: {
       /** @description The result's id at its source, as text. */
@@ -1501,6 +1522,11 @@ export interface components {
        */
       lights: components["schemas"]["TouchscreenLights"] | null;
       /**
+       * @description Its bike share: the bikes card among the departure boards and the Bikes tab, around a position. The server always sends it; null or left out is off, so a config from before it was added reads the same, and a whole save (putConfig) that leaves it out keeps it as it is.
+       * @default null
+       */
+      bikes: components["schemas"]["TouchscreenBikes"] | null;
+      /**
        * @description Which releases the touchscreen's updater installs (UpdateChannel), which it reads from here with its secret. An admin's, set with setTouchscreenUpdateChannel: neither its owner nor a save (putConfig, putConfigSection) changes it, so a whole save sends it as it came. The server always sends it; every touchscreen starts on stable, and one the server has no channel for is on stable.
        * @default stable
        */
@@ -1621,6 +1647,123 @@ export interface components {
       entity_id: string;
       /** @description The name to show instead of Home Assistant's own; left out is Home Assistant's. */
       name?: string;
+    };
+    /** @description A touchscreen's bike share, as its owner set it: whether the bikes card and the Bikes tab show, and the position they're around, usually the home's front door, which the setup's location step or the settings site's map sets. Both show only while it's on and it has a position; the card goes in the departure boards' carousel, after the stops. */
+    TouchscreenBikes: {
+      /**
+       * @description Whether the card and the tab show. Left out is on.
+       * @default true
+       */
+      enabled: boolean;
+      /**
+       * @description Where to look around, and where the Bikes tab's map is centred; null or left out is not set yet.
+       * @default null
+       */
+      position: components["schemas"]["BikePosition"] | null;
+    };
+    /** @description A position, in degrees (WGS 84), as GBFS and a phone's Geolocation API give one. */
+    BikePosition: {
+      latitude: number;
+      longitude: number;
+    };
+    /**
+     * @description What a shared vehicle is, from its GBFS vehicle type's form_factor and propulsion_type: a bicycle is a bike pedalled by hand (human) and an ebike with any motor (electric_assist, electric); a scooter is any scooter (scooter, scooter_standing, scooter_seated); a cargo_bicycle is a cargo_bike whatever drives it; a moped is a moped; and anything else GBFS names but a car is other. Cars (car sharing) aren't stored. A feed with no vehicle types (GBFS 1.x, 2.0) counts a station's vehicles as bikes, and its electric ones as ebikes where it says how many (Lyft's num_ebikes_available), and a vehicle away from a station as other.
+     * @enum {string}
+     */
+    VehicleKind: "bike" | "ebike" | "scooter" | "cargo_bike" | "moped" | "other";
+    /** @description How many of each kind (VehicleKind) a station has to rent now; a kind it has none of is 0, so every kind is always there to read. */
+    VehicleCounts: {
+      /** @default 0 */
+      bike: number;
+      /** @default 0 */
+      ebike: number;
+      /** @default 0 */
+      scooter: number;
+      /** @default 0 */
+      cargo_bike: number;
+      /** @default 0 */
+      moped: number;
+      /** @default 0 */
+      other: number;
+    };
+    /** @description A GBFS system with something stored at the position: a scheme in a city (Citi Bike, Oslo Bysykkel, Voi Oslo), from its system_information. */
+    BikeSystem: {
+      /** @description Its GBFS system_id ("lyft_nyc", "oslobysykkel", "voioslo"), which its stations and vehicles name. */
+      id: string;
+      /** @description Its name for riders ("Citi Bike", "Oslo Bysykkel", "Voi"). */
+      name: string;
+      /**
+       * @description Who runs it ("Lyft", "UIP Oslo Bysykkel AS"), from its system_information; null if unsaid.
+       * @default null
+       */
+      operator: string | null;
+      /**
+       * @description The credit its terms ask a reader to show with its data ("Data: Lime"), from its system_information's attribution_organization_name, or the provider's own note of what the terms ask; null where none is asked. The Bikes tab shows each system's, small, under the map.
+       * @default null
+       */
+      attribution: string | null;
+    };
+    /** @description A docking station near the position, from its system's station_information (where it is, its name and size) and station_status (what it has now). */
+    BikeStation: {
+      /** @description Its system's id (BikeSystem's). */
+      system_id: string;
+      /** @description Its GBFS station_id, unique within its system. */
+      id: string;
+      /** @description As its system names it ("W 41 St & 8 Ave", "Olaf Ryes plass"); in the rider's language where a GBFS 3.0 feed gives several, else its first. */
+      name: string;
+      latitude: number;
+      longitude: number;
+      /** @description How far it is from the position, in metres, as the crow flies. */
+      distance: number;
+      /**
+       * @description How many docks it has; null where its feed doesn't say.
+       * @default null
+       */
+      capacity: number | null;
+      /** @description What it has to rent now (station_status's vehicle_types_available, or num_bikes_available). */
+      available: components["schemas"]["VehicleCounts"];
+      /**
+       * @description How many empty docks there are to return to; null where its feed doesn't say.
+       * @default null
+       */
+      docks_available: number | null;
+      /** @description Whether it's renting vehicles out now (station_status's is_renting and is_installed both true). */
+      renting: boolean;
+      /** @description Whether it's taking vehicles back now (is_returning and is_installed both true). */
+      returning: boolean;
+      /**
+       * @description When the station last reported its status (station_status's last_reported); null where unknown.
+       * @default null
+       */
+      reported_at: string | null;
+    };
+    /** @description A vehicle to rent that's parked away from any station near the position (a dockless scheme's, from its system's vehicle_status, or free_bike_status before GBFS 3.0), and neither reserved nor disabled. GBFS changes a vehicle's id after each trip, so none is kept: a reader tells them apart by where they are. */
+    BikeVehicle: {
+      /** @description Its system's id (BikeSystem's). */
+      system_id: string;
+      kind: components["schemas"]["VehicleKind"];
+      latitude: number;
+      longitude: number;
+      /** @description How far it is from the position, in metres, as the crow flies. */
+      distance: number;
+      /**
+       * @description How far it can go on its battery, in metres (current_range_meters); null for one with no motor, or where its feed doesn't say.
+       * @default null
+       */
+      range: number | null;
+    };
+    /** @description The value of v1:bikes:<position>: the shared bikes and scooters within 1,000 metres of the position, as of fetched_at. Its stations are the nearest 30 at most and its vehicles the nearest 50 at most, so a dense city centre stays a small value; a reader showing fewer (the bikes card's nearest five stations) takes the first. */
+    StoredBikes: {
+      /** Format: date-time */
+      fetched_at: string;
+      /** @description The position looked around, rounded as its key has it; every distance is from here. */
+      position: components["schemas"]["BikePosition"];
+      /** @description Every system with a station or vehicle here, in no particular order; none with nothing near. */
+      systems: components["schemas"]["BikeSystem"][];
+      /** @description The docking stations, nearest first, whatever their system; one renting nothing is still here. */
+      stations: components["schemas"]["BikeStation"][];
+      /** @description The vehicles away from any station, nearest first, whatever their system or kind. */
+      vehicles: components["schemas"]["BikeVehicle"][];
     };
     /** @description A touchscreen's Podcasts tab, as its owner set it: whether it shows, and which NRK shows are pinned to it. The tab lists the owner's NRK favourites first, then the pinned shows that aren't among them. */
     TouchscreenPodcasts: {
@@ -2388,6 +2531,11 @@ export interface components {
       /** @description The stop's departures, or null with none stored (its provider is down, or the stop is new). */
       departures: components["schemas"]["StopDepartures"] | null;
     };
+    /** @description A device's nearby bikes and scooters (getBikes): what v1:bikes:<position> holds for its config's bikes.position. */
+    DeviceBikes: {
+      /** @description As stored; null with bike share off, with no position set, or with nothing stored yet. */
+      bikes: components["schemas"]["StoredBikes"] | null;
+    };
     /** @description A device's notices (getNotices), as the store has them: what the notice board makes its notices from, not the notices themselves. A source that doesn't apply to the device is empty or null (TfL's for a device with no TfL stops, Entur's for one with no Entur stops; the Met Office's, TfL's roads, the flood warnings and the bank holidays for one whose postcode isn't a UK one, MET Norway's warnings for one whose postcode isn't a Norwegian one, the National Weather Service's for one whose postcode isn't a US ZIP code, the MTA's alerts for one with no MTA stops), as is one with nothing stored. */
     DeviceNotices: {
       /** @description The config's notice_board.postcode. */
@@ -2593,6 +2741,14 @@ export type TouchscreenLyrics = components["schemas"]["TouchscreenLyrics"];
 export type TouchscreenHolidays = components["schemas"]["TouchscreenHolidays"];
 export type TouchscreenLights = components["schemas"]["TouchscreenLights"];
 export type TouchscreenLight = components["schemas"]["TouchscreenLight"];
+export type TouchscreenBikes = components["schemas"]["TouchscreenBikes"];
+export type BikePosition = components["schemas"]["BikePosition"];
+export type VehicleKind = components["schemas"]["VehicleKind"];
+export type VehicleCounts = components["schemas"]["VehicleCounts"];
+export type BikeSystem = components["schemas"]["BikeSystem"];
+export type BikeStation = components["schemas"]["BikeStation"];
+export type BikeVehicle = components["schemas"]["BikeVehicle"];
+export type StoredBikes = components["schemas"]["StoredBikes"];
 export type TouchscreenPodcasts = components["schemas"]["TouchscreenPodcasts"];
 export type NrkPodcastId = components["schemas"]["NrkPodcastId"];
 export type Arrivals = components["schemas"]["Arrivals"];
@@ -2667,6 +2823,7 @@ export type DeviceFeedEvent = components["schemas"]["DeviceFeedEvent"];
 export type DeviceWeather = components["schemas"]["DeviceWeather"];
 export type DeviceArrivals = components["schemas"]["DeviceArrivals"];
 export type StopArrivals = components["schemas"]["StopArrivals"];
+export type DeviceBikes = components["schemas"]["DeviceBikes"];
 export type DeviceNotices = components["schemas"]["DeviceNotices"];
 export type EnturStopNotices = components["schemas"]["EnturStopNotices"];
 export type TflStopNotices = components["schemas"]["TflStopNotices"];
@@ -3837,6 +3994,47 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["DeviceArrivals"];
+        };
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The device isn't paired yet, so it has no config to read. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The store couldn't be reached; try again shortly. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getBikes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The device's nearby bikes and scooters. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeviceBikes"];
         };
       };
       /** @description A missing or unknown secret. */
