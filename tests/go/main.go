@@ -5,7 +5,7 @@
 // doesn't have, and prints what the type writes back, which the test then checks against the schema.
 //
 // contract_helpers.py builds it in a directory of its own, beside the schemas.go it writes (the `schemas` map, each
-// type by name), with the build tag countdownapi_check: without it, this repository's Go module leaves it out.
+// type by its name in lower case, as a type spells an initialism in capitals: DeviceId's is DeviceID), with the build tag countdownapi_check: without it, this repository's Go module leaves it out.
 package main
 
 import (
@@ -14,13 +14,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 )
 
 func main() {
 	if len(os.Args) != 2 {
 		fail("usage: check SCHEMA < value.json")
 	}
-	value, ok := schemas[os.Args[1]]
+	value, ok := schemas[strings.ToLower(os.Args[1])]
 	if !ok {
 		fail("go/countdownapi has no type " + os.Args[1])
 	}

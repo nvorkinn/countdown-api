@@ -317,7 +317,8 @@ sends every optional field. It writes each tagged union (a `oneOf` with a `discr
 its members, as a Pydantic discriminated union: openapi-codegen would write a plain union, and can put it before its
 members. The Go package in `go/countdownapi` comes from [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen)
 (`go.mod` pins it as a tool, run as `go tool oapi-codegen`; its generated code needs only oapi-codegen's runtime, also
-in `go.mod`), given the same OpenAPI document as the models, every schema in it, and a `number` as a `float64`.
+in `go.mod`), given the same OpenAPI document as the models, every schema in it, and a `number` as a `float64`;
+its names spell initialisms the Go way (`DeviceID`, `ImageURL`, `SoloistAPIKey`).
 The models check the schemas' `pattern`s too, and the tests check every example against the schemas with jsonschema.
 
 CI checks it's up to date (`python generate.py --check`) and that `go.mod` is tidy (`go mod tidy -diff`), type-checks
