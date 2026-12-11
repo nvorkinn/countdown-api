@@ -454,6 +454,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/devices/bikes/map": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The map round the device's bike-share position.
+     * @description A PMTiles archive (spec version 3) of the streets round the device's bike-share position (its config's bikes.position, rounded as v1:sub:bikes has it), which the Bikes tab draws its map from: Protomaps' basemap (schema version 4), about 1.5 km each way, zoom 12 to 16. The broker cuts it from Protomaps' daily planet build when the position first appears in v1:sub:bikes, keeps it on disk by that position, and cuts it again monthly. A PMTiles reader reads it in byte ranges: a Range is answered with those bytes (206), one starting past the end with 416, and a request without one with the whole archive. The ETag is strong and changes only with a new cut, which a reader holding the old one starts again on. A touchscreen reads it with fetch and its secret from a page on another origin, so the answer lets that page send Authorization and Range and read ETag and Content-Range (CORS). client.ts gives it an address, not a call.
+     */
+    get: operations["getBikesMap"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/devices/notices": {
     parameters: {
       query?: never;
@@ -2536,6 +2556,11 @@ export interface components {
       /** @description As stored; null with bike share off, with no position set, or with nothing stored yet. */
       bikes: components["schemas"]["StoredBikes"] | null;
     };
+    /**
+     * Format: binary
+     * @description The bytes of a PMTiles archive (spec version 3) of the streets round a bike-share position, or the range of them asked for (getBikesMap): vector tiles in Protomaps' basemap schema, version 4.
+     */
+    BikesMap: string;
     /** @description A device's notices (getNotices), as the store has them: what the notice board makes its notices from, not the notices themselves. A source that doesn't apply to the device is empty or null (TfL's for a device with no TfL stops, Entur's for one with no Entur stops; the Met Office's, TfL's roads, the flood warnings and the bank holidays for one whose postcode isn't a UK one, MET Norway's warnings for one whose postcode isn't a Norwegian one, the National Weather Service's for one whose postcode isn't a US ZIP code, the MTA's alerts for one with no MTA stops), as is one with nothing stored. */
     DeviceNotices: {
       /** @description The config's notice_board.postcode. */
@@ -2824,6 +2849,7 @@ export type DeviceWeather = components["schemas"]["DeviceWeather"];
 export type DeviceArrivals = components["schemas"]["DeviceArrivals"];
 export type StopArrivals = components["schemas"]["StopArrivals"];
 export type DeviceBikes = components["schemas"]["DeviceBikes"];
+export type BikesMap = components["schemas"]["BikesMap"];
 export type DeviceNotices = components["schemas"]["DeviceNotices"];
 export type EnturStopNotices = components["schemas"]["EnturStopNotices"];
 export type TflStopNotices = components["schemas"]["TflStopNotices"];
@@ -4047,6 +4073,83 @@ export interface operations {
       /** @description The device isn't paired yet, so it has no config to read. */
       409: {
         headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The store couldn't be reached; try again shortly. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getBikesMap: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description One range of bytes, `bytes=<first>-<last>`, as a PMTiles reader asks; without it, the whole archive. */
+        Range?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The whole archive, to a request without Range. */
+      200: {
+        headers: {
+          /** @description The cut's version, strong and quoted; a new cut has a new one. */
+          ETag?: string;
+          /** @description Always `bytes`. */
+          "Accept-Ranges"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.pmtiles": components["schemas"]["BikesMap"];
+        };
+      };
+      /** @description The bytes the Range asked for, up to the archive's end. */
+      206: {
+        headers: {
+          /** @description The cut's version, strong and quoted; a new cut has a new one. */
+          ETag?: string;
+          /** @description Which bytes these are, and the archive's size, `bytes <first>-<last>/<size>`. */
+          "Content-Range"?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/vnd.pmtiles": components["schemas"]["BikesMap"];
+        };
+      };
+      /** @description A missing or unknown secret. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No map to read: bike share off, no position set, or a position whose map isn't cut yet (the first cut follows a few minutes after the position is set). */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The device isn't paired yet, so it has no config to read. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A Range starting past the archive's end. */
+      416: {
+        headers: {
+          /** @description The archive's size, `bytes *\/<size>`. */
+          "Content-Range"?: string;
           [name: string]: unknown;
         };
         content?: never;

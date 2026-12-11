@@ -338,6 +338,12 @@ class BikeVehicle(BaseModel):
     )
 
 
+BikesMap = bytes
+"""The bytes of a PMTiles archive (spec version 3) of the streets round a bike-share position, or the
+range of them asked for (getBikesMap): vector tiles in Protomaps' basemap schema, version 4.
+"""
+
+
 class BinCollection(BaseModel):
     """One kind of waste's collection days."""
 

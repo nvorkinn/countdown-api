@@ -11,6 +11,8 @@
  * - The images a screen loads itself (an `<img>` or CSS, with no secret): a URL builder too,
  *   `getBackgroundImageUrl(base, path)`.
  * - An event stream, which a device reads itself with fetch and its secret: a URL builder, `getFeedUrl(base)`.
+ * - A map archive, which a PMTiles reader reads itself in byte ranges with the device's secret: a URL builder,
+ *   `getBikesMapUrl(base)`.
  * - A multipart form (`sendClip(client, form)`) takes its file fields as a Blob and sends a FormData, a part per
  *   field and one per item of an array; and a file answered as its own bytes (`getClipMedia(client, path)`) is
  *   `data` as a Blob.
@@ -426,6 +428,15 @@ export function getBikes(
   options: RequestOptions = {},
 ): Promise<Result<operations["getBikes"]["responses"][200]["content"]["application/json"]>> {
   return request(client, { ...options, method: "GET", path: "/api/devices/bikes", secret: true, json: true });
+}
+
+/**
+ * The map round the device's bike-share position.
+ *
+ * The address of the map archive `GET /api/devices/bikes/map`, for a PMTiles reader to read in byte ranges (Range) with the device's secret (Authorization), which it sends as one of its own headers.
+ */
+export function getBikesMapUrl(baseUrl: string | URL): URL {
+  return url(baseUrl, "/api/devices/bikes/map", {});
 }
 
 /**
