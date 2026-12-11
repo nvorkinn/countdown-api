@@ -212,12 +212,12 @@ class VehicleCounts(BaseModel):
     kind is always there to read.
     """
 
-    bike: Annotated[int, Field(ge=0)] = 0
-    ebike: Annotated[int, Field(ge=0)] = 0
-    scooter: Annotated[int, Field(ge=0)] = 0
-    cargo_bike: Annotated[int, Field(ge=0)] = 0
-    moped: Annotated[int, Field(ge=0)] = 0
-    other: Annotated[int, Field(ge=0)] = 0
+    bike: Annotated[int, Field(ge=0)]
+    ebike: Annotated[int, Field(ge=0)]
+    scooter: Annotated[int, Field(ge=0)]
+    cargo_bike: Annotated[int, Field(ge=0)]
+    moped: Annotated[int, Field(ge=0)]
+    other: Annotated[int, Field(ge=0)]
 
 
 class BikeStation(BaseModel):
