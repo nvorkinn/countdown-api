@@ -39,6 +39,10 @@ oapi-codegen`) from the same OpenAPI document as the models and store.d.ts:
 
 - types.go: a Go type per schema, with `json` tags of the schema's names, and the routes' parameters and bodies.
   Its only dependency is oapi-codegen's runtime (go.mod).
+- keys/keys.go: the package `keys`, keys.py's Go twin, written here (not by oapi-codegen), with nothing but the standard
+  library: a builder per key with parameters (`keys.Bikes(position)`), a constant per key or channel without
+  (`keys.SubChanged`), each TTL as a time.Duration (`keys.BikesTTL`), and the sources (`keys.SourceBikes`, of type
+  keys.Source, which `keys.Subscription` takes). A package of its own, as a key and a type can share a name (`weather`).
 
 The generated Python is what `ruff check --fix` and `ruff format` leave, so it passes both; store.d.ts, client.ts and
 store.json are what `biome check --write` leaves; the Go is what oapi-codegen's own gofmt and goimports leave.
@@ -117,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         stale = [OUT / relative for relative in stale_files(files, OUT)]
         stale += [CPP_OUT / relative for relative in _stale(CPP_OUT, headers, "*.h", CPP_HEADER)]
-        stale += [GO_OUT / relative for relative in _stale(GO_OUT, go, "*.go", GO_HEADER)]
+        stale += [GO_OUT / relative for relative in _stale(GO_OUT, go, "**/*.go", GO_HEADER)]
         for path in stale:
             print(f"out of date: {path} (run `python generate.py`)", file=sys.stderr)
         return 1 if stale else 0
@@ -125,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"removed {OUT / relative}")
     print(f"Wrote {len(files)} files to {OUT}")
     _write(CPP_OUT, headers, "*.h", CPP_HEADER)
-    _write(GO_OUT, go, "*.go", GO_HEADER)
+    _write(GO_OUT, go, "**/*.go", GO_HEADER)
     return 0
 
 
@@ -135,14 +139,14 @@ def _write(directory: Path, files: dict[str, str], pattern: str, header: str) ->
         if name not in files:
             (directory / name).unlink()
             print(f"removed {directory / name}")
-    directory.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
+        (directory / name).parent.mkdir(parents=True, exist_ok=True)
         (directory / name).write_text(text, encoding="utf-8")
     print(f"Wrote {len(files)} files to {directory}")
 
 
 def _stale(directory: Path, files: dict[str, str], pattern: str, header: str) -> list[str]:
-    """Return the names in `directory` that differ from `files`: missing, changed, or left over.
+    """Return the names (paths relative to `directory`) that differ from `files`: missing, changed, or left over.
 
     Left over is a file matching `pattern` that starts with `header` (one generate.py wrote) and that `files` doesn't
     name.
@@ -153,9 +157,10 @@ def _stale(directory: Path, files: dict[str, str], pattern: str, header: str) ->
         if not (directory / name).exists() or (directory / name).read_text(encoding="utf-8") != text
     ]
     stale += [
-        existing.name
+        name
         for existing in sorted(directory.glob(pattern))
-        if existing.name not in files and existing.read_text(encoding="utf-8").startswith(header)
+        if (name := existing.relative_to(directory).as_posix()) not in files
+        and existing.read_text(encoding="utf-8").startswith(header)
     ]
     return stale
 
@@ -180,7 +185,174 @@ def go_files(contract: dict[str, Any]) -> dict[str, str]:
     if ran.returncode:
         msg = f"oapi-codegen failed:\n{ran.stdout}{ran.stderr}"
         raise SystemExit(msg)
-    return {"types.go": f"{GO_HEADER}\n\n{ran.stdout}"}
+    return {"types.go": f"{GO_HEADER}\n\n{ran.stdout}", "keys/keys.go": gofmt(render_go_keys(contract), go)}
+
+
+def gofmt(text: str, go: str) -> str:
+    """Return `text`, Go source, as gofmt leaves it: the gofmt of the Go that `go` runs."""
+    root = subprocess.run([go, "env", "GOROOT"], capture_output=True, text=True, check=True, cwd=ROOT).stdout  # noqa: S603
+    return subprocess.run(  # noqa: S603
+        [Path(root.strip()) / "bin" / "gofmt"], input=text, capture_output=True, text=True, check=True, cwd=ROOT
+    ).stdout
+
+
+# Words Go writes in capitals in a name (Go's own convention): `device_id` is `deviceID`, `album_art` `AlbumArt`.
+_GO_INITIALISMS = {"id": "ID", "url": "URL", "ttl": "TTL"}
+
+
+def _go_name(name: str, *, exported: bool = True) -> str:
+    """Return a snake_case (or kebab-case) contract name as a Go name: `spotify_top` is SpotifyTop."""
+    words = [word for word in re.split(r"[^0-9A-Za-z]+", name) if word]
+    named = [_GO_INITIALISMS.get(word.lower(), word[:1].upper() + word[1:]) for word in words]
+    if not exported:
+        named[0] = words[0].lower()
+    return "".join(named)
+
+
+def render_go_keys(contract: dict[str, Any]) -> str:
+    """Return keys/keys.go: keys.py's Go twin, with a builder or constant per key and channel, its TTL, and the sources.
+
+    A parameter named `source` is one of the sources, so it is a Source; every other parameter is a string.
+    """
+    prefix = contract["prefix"]
+    lines = [
+        GO_HEADER,
+        "",
+        "// Package keys has every key and channel of the store contract, and the subscription sources.",
+        "//",
+        f"// Every key starts with `{prefix}:`, so a later, incompatible layout can live beside this one while things",
+        "// move over. Each builder's comment says what the key holds (a type in package countdownapi), who writes it",
+        "// and who reads it.",
+        "package keys",
+        "",
+        "import ()",
+        "",
+        "// Prefix is what every key starts with, before its first colon.",
+        f'const Prefix = "{prefix}"',
+        "",
+        "// Source is a subscription source, as its subscription set is named. A provider's name is one of these.",
+        "type Source string",
+        "",
+        "// The subscription sources.",
+        "const (",
+    ]
+    names: dict[str, str] = {}
+
+    def declare(go_name: str, what: str) -> str:
+        if go_name in names or go_name in {"Prefix", "Source", "Sources"}:
+            msg = f"keys.go: {what} and {names.get(go_name, go_name)} are both named {go_name} in Go"
+            raise ValueError(msg)
+        names[go_name] = what
+        return go_name
+
+    for source, about in contract["sources"].items():
+        name = declare(f"Source{_go_name(source)}", f"source {source}")
+        lines.extend(_wrap(f"{name} is {source}: {' '.join(about.split())}", "\t// ", WIDTH - 4))
+        lines.append(f'\t{name} Source = "{source}"')
+    lines.append(")")
+    lines.append("")
+    lines.append("// Sources are the subscription sources, in the contract's order.")
+    lines.append("var Sources = []Source{")
+    lines.extend(f"\tSource{_go_name(source)}," for source in contract["sources"])
+    lines.append("}")
+    for key_name, key in contract["keys"].items():
+        lines.append("")
+        lines.extend(_render_go_key(key_name, key, declare))
+    body = "\n".join(lines) + "\n"
+    if "sha1Hex(" in body:
+        body += (
+            "\n// sha1Hex returns the hex SHA1 of text's UTF-8 bytes: a hashed parameter, as its key has it.\n"
+            "func sha1Hex(text string) string {\n"
+            "\tsum := sha1.Sum([]byte(text))\n"
+            "\treturn hex.EncodeToString(sum[:])\n"
+            "}\n"
+        )
+    # Only the packages the builders use: for a hash, a form, a TTL.
+    imports = "".join(
+        f'\t"{package}"\n'
+        for package, used in (
+            ("crypto/sha1", "sha1."),
+            ("encoding/hex", "hex."),
+            ("strings", "strings."),
+            ("time", "time."),
+        )
+        if used in body
+    )
+    return body.replace("import ()\n", f"import (\n{imports})\n", 1)
+
+
+def _render_go_key(name: str, key: dict[str, Any], declare: Any) -> list[str]:  # noqa: ANN401 -- declare's a callable
+    pattern = key["pattern"]
+    params = _PARAM.findall(pattern)
+    hashed = key.get("hash", {})
+    forms = key.get("form", {})
+    # As keys.py's, but of the types in package countdownapi, and the examples where they are in the repository.
+    about = [
+        paragraph.replace(f"of models.{key['value']} ", f"of countdownapi.{key['value']} ", 1).replace(
+            "Example: countdown_api.fixtures, ", "Example: src/countdown_api/fixtures, ", 1
+        )
+        for paragraph in _about(key)
+    ]
+    go_name = declare(_go_name(name), f"key {name}")
+    lines: list[str] = []
+    if not params:
+        kind = "channel" if key["redis"] == "channel" else "key"
+        lines.extend(_go_comment(f"{go_name} is the {kind} {pattern}.", about))
+        lines.append(f'const {go_name} = "{pattern}"')
+    else:
+        lines.extend(_go_comment(f"{go_name} returns the key {pattern}.", about))
+        signature = ", ".join(
+            f"{_go_name(param, exported=False)} {'Source' if param == 'source' else 'string'}" for param in params
+        )
+        parts = [part for part in re.split(r"(\{\w+\})", pattern) if part]
+        expression = " + ".join(
+            _go_param_value(name, match[1], hashed, forms) if (match := _PARAM.fullmatch(part)) else f'"{part}"'
+            for part in parts
+        )
+        lines.append(f"func {go_name}({signature}) string {{")
+        lines.append(f"\treturn {expression}")
+        lines.append("}")
+        if len(params) == 1 and pattern.endswith(f"{{{params[0]}}}") and not hashed:
+            prefix_name = declare(f"{go_name}Prefix", f"the prefix of key {name}")
+            lines.append("")
+            lines.extend(
+                _go_comment(
+                    f"{prefix_name} is what every {pattern} key starts with, for SCAN and strings.TrimPrefix.", []
+                )
+            )
+            lines.append(f'const {prefix_name} = "{pattern.removesuffix(f"{{{params[0]}}}")}"')
+    for unit, go_unit in (("s", "time.Second"), ("ms", "time.Millisecond")):
+        if f"ttl_{unit}" in key:
+            ttl_name = declare(f"{go_name}TTL", f"the TTL of key {name}")
+            lines.append("")
+            lines.extend(_go_comment(f"{ttl_name} is the TTL of {pattern}.", []))
+            lines.append(f"const {ttl_name} = {key[f'ttl_{unit}']} * {go_unit}")
+    return lines
+
+
+def _go_param_value(name: str, param: str, hashed: dict[str, str], forms: dict[str, str]) -> str:
+    """Return the Go expression that puts `param` in its key: as it is, as its `hash`, or in its `form`."""
+    variable = _go_name(param, exported=False)
+    if param in hashed:
+        if hashed[param] == "sha1":
+            return f"sha1Hex({variable})"
+        msg = f"{name}: unknown hash {hashed[param]!r} for {param}"
+        raise ValueError(msg)
+    if param in forms:
+        if forms[param] == "place":
+            return f'strings.ToUpper(strings.ReplaceAll({variable}, " ", ""))'
+        msg = f"{name}: unknown form {forms[param]!r} for {param}"
+        raise ValueError(msg)
+    return f"string({variable})" if param == "source" else variable
+
+
+def _go_comment(first: str, paragraphs: list[str]) -> list[str]:
+    """Return a Go doc comment: `first`, then each paragraph, a blank `//` line between them."""
+    lines = _wrap(" ".join(first.split()), "// ")
+    for paragraph in paragraphs:
+        lines.append("//")
+        lines.extend(_wrap(" ".join(paragraph.split()), "// "))
+    return lines
 
 
 def cpp_files(contract: dict[str, Any]) -> dict[str, str]:
@@ -903,8 +1075,8 @@ def _comment(text: str) -> list[str]:
     return _wrap(text, "# ")
 
 
-def _wrap(text: str, indent: str) -> list[str]:
-    return textwrap.wrap(text, WIDTH, initial_indent=indent, subsequent_indent=indent, break_on_hyphens=False)
+def _wrap(text: str, indent: str, width: int = WIDTH) -> list[str]:
+    return textwrap.wrap(text, width, initial_indent=indent, subsequent_indent=indent, break_on_hyphens=False)
 
 
 def ruff(text: str, name: str) -> str:

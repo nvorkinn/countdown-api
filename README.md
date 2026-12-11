@@ -251,6 +251,12 @@ replace github.com/nvorkinn/countdown-api => ./countdown-api
 import countdownapi "github.com/nvorkinn/countdown-api/go/countdownapi"
 ```
 
+`go/countdownapi/keys` is `countdown_api.keys` in Go, with nothing but the standard library: a builder per key
+(`keys.Bikes(position)`), a constant per key or channel with no parameter (`keys.SubChanged`), each key's prefix for a
+SCAN (`keys.ConfigPrefix`), each TTL as a `time.Duration` (`keys.BikesTTL`), and the sources (`keys.SourceBikes`, a
+`keys.Source`, which `keys.Subscription` takes; `keys.Sources`). It is a package of its own because a key and a type
+can share a name (`weather`, `Weather`).
+
 Every generated file starts with an `@generated` line, which most tools and reviews read as "don't edit".
 
 The package also carries the contract itself as `countdown_api/store.json`. It needs only pydantic.
@@ -318,7 +324,8 @@ its members, as a Pydantic discriminated union: openapi-codegen would write a pl
 members. The Go package in `go/countdownapi` comes from [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen)
 (`go.mod` pins it as a tool, run as `go tool oapi-codegen`; its generated code needs only oapi-codegen's runtime, also
 in `go.mod`), given the same OpenAPI document as the models, every schema in it, and a `number` as a `float64`;
-its names spell initialisms the Go way (`DeviceID`, `ImageURL`, `SoloistAPIKey`).
+its names spell initialisms the Go way (`DeviceID`, `ImageURL`, `SoloistAPIKey`). `generate.py` writes
+`go/countdownapi/keys` itself, as it does `keys.py`, and formats it with `gofmt`.
 The models check the schemas' `pattern`s too, and the tests check every example against the schemas with jsonschema.
 
 CI checks it's up to date (`python generate.py --check`) and that `go.mod` is tidy (`go mod tidy -diff`), type-checks
