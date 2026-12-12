@@ -802,6 +802,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/device/{device_id}/location": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where the owner's phone moves a set-up touchscreen, from its settings' Set location code.
+     * @description On the settings site, with the owner's login: the address a set-up touchscreen shows as a code to scan from its settings (Set location), for when it has moved. It sends the phone on to the phone wizard of the release the touchscreen runs at its location step alone (`/wizard/<release>/?device=<id>&step=location`), which says where it is with the location routes (getSetupLocation, setupPostcodesNear, findSetupPostcode, saveSetupLocation) and then ends, with nothing of the setup after it; or shows the page that waits for that wizard as the setup does, and goes to the same step. A touchscreen still in its first setup goes to the setup's own wizard instead (`/wizard/<release>/?device=<id>`, no `step`), at whichever step it is: the location step comes in its turn there.
+     */
+    get: operations["locationPage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/device/{device_id}/setup/wizard": {
     parameters: {
       query?: never;
@@ -875,7 +895,7 @@ export interface paths {
     };
     /**
      * What the location step calls a postcode where the touchscreen seems to be.
-     * @description At the `location` step: whether the touchscreen seems to be in the US (by its weather place, which the server guessed from its IP when it registered), where the wizard says "ZIP code" for a postcode.
+     * @description At the `location` step, and after the setup (locationPage): whether the touchscreen seems to be in the US (by its weather place, which the server guessed from its IP when it registered), where the wizard says "ZIP code" for a postcode.
      */
     get: operations["getSetupLocation"];
     put?: never;
@@ -917,7 +937,7 @@ export interface paths {
     put?: never;
     /**
      * The stations and stops near the postcode picked or typed, or the postcode saved with none near.
-     * @description Finds the UK or Norwegian postcode or US ZIP code the owner picked or typed, as lookupPostcode answers it (Postcode), and the stations and bus stops near it for them to tick, each as stopsNear answers a stop (NearbyStopResult): the wizard draws them, in their lines' colours. With no stop near, there is nothing to tick: the postcode is saved at once, as saveSetupLocation saves it (the bike-share position too: the phone's, else the postcode's), the step ends, and `saved` says what was set.
+     * @description Finds the UK or Norwegian postcode or US ZIP code the owner picked or typed, as lookupPostcode answers it (Postcode), and the stations and bus stops near it for them to tick, each as stopsNear answers a stop (NearbyStopResult): the wizard draws them, in their lines' colours. With no stop near, there is nothing to tick: the postcode is saved at once, as saveSetupLocation saves it (the weather's place and bike-share position too: at the phone's position, else the postcode's), the step ends, and `saved` says what was set. After the setup it is the same, and the setup's step stays `done`.
      */
     post: operations["findSetupPostcode"];
     delete?: never;
@@ -937,7 +957,7 @@ export interface paths {
     put?: never;
     /**
      * Save where the touchscreen is and the stops ticked, which ends the location step.
-     * @description Saves the postcode in the touchscreen's config, the town or city at its position as the weather's place (left as it was with no position, or when none is found), and the stops ticked as the ones it shows departures from. Also saves where its bike share is around (its config's bikes.position, replacing any it had): the phone's own position when the request has one, else the postcode's, else it stays as it was. Bike share's on or off stays as it was, which with no bike-share section yet is on. Answers what was set, for the wizard to say.
+     * @description Saves the postcode in the touchscreen's config, the town or city as the weather's place (at the phone's own position when the request has one, else the postcode's; left as it was with neither, or when none is found), and the stops ticked as the ones it shows departures from. Also saves where its bike share is around (its config's bikes.position, replacing any it had): the phone's own position when the request has one, else the postcode's, else it stays as it was. Bike share's on or off stays as it was, which with no bike-share section yet is on. Answers what was set, for the wizard to say. During the setup it ends the location step; after the setup (locationPage) it saves the same and the setup's step stays `done`.
      */
     post: operations["saveSetupLocation"];
     delete?: never;
@@ -957,7 +977,7 @@ export interface paths {
     put?: never;
     /**
      * Leave where the touchscreen is for later, which ends the location step.
-     * @description Ends the location step with nothing saved: the owner sets the place in the touchscreen's settings whenever they like. At any other step it changes nothing, and is a 204 all the same.
+     * @description Ends the location step with nothing saved: the owner sets the place in the touchscreen's settings whenever they like. During the setup only: at any other step, and after the setup, it changes nothing, and is a 204 all the same.
      */
     post: operations["skipSetupLocation"];
     delete?: never;
@@ -1954,11 +1974,11 @@ export interface components {
       /** @description True where a postcode is a ZIP code. */
       us: boolean;
     };
-    /** @description What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed, and the phone's position when they picked it, for a postcode saved at once. */
+    /** @description What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed, and the phone's position, for a postcode saved at once. */
     SetupPostcodeRequest: {
       /** @description As picked or typed, in any spacing or case. One that isn't a postcode is refused as `not_a_postcode` (SetupError), not as a malformed body. */
       postcode: string;
-      /** @description Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share position instead. One that isn't a position is taken as none. */
+      /** @description Where the phone found itself, as setupPostcodesNear was sent it: the touchscreen's bike-share position (its config's bikes.position) and where the weather's town is looked up, both closer than the postcode's. Sent when the postcode is one setupPostcodesNear offered, and also with one the owner typed because none was offered near the phone (outside the UK and the US, say Norway): the phone is where the touchscreen is, and its position is taken whether or not it is near the postcode. Left out or null when the phone didn't say where it is, or the owner typed a postcode for somewhere else: the postcode's position is saved instead. One that isn't a position is taken as none. */
       phone_position?: components["schemas"]["BikePosition"] | null;
     };
     /** @description What a setup's location step set (saveSetupLocation, SetupPostcodeAnswer), for the wizard to say. */
@@ -1979,14 +1999,14 @@ export interface components {
       bus_stops: components["schemas"]["NearbyStopResult"][];
       saved: components["schemas"]["SetupSaved"] | null;
     };
-    /** @description What saveSetupLocation takes: the postcode findSetupPostcode found, its position, the phone's position when the postcode is one offered near it, and the stops ticked. */
+    /** @description What saveSetupLocation takes: the postcode findSetupPostcode found, its position, the phone's position, and the stops ticked. */
     SetupSaveRequest: {
       /** @description As findSetupPostcode answered it (Postcode's `postcode`). */
       postcode: string;
-      /** @description The postcode's position, for the weather's place. Left out, null or not a position, the postcode is saved and the weather's place stays as it was. */
+      /** @description The postcode's position, for the weather's place when there is no phone position. Left out, null or not a position with none, the postcode is saved and the weather's place stays as it was. */
       latitude?: number | null;
       longitude?: number | null;
-      /** @description Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share position instead. One that isn't a position is taken as none. */
+      /** @description Where the phone found itself, as setupPostcodesNear was sent it: the touchscreen's bike-share position (its config's bikes.position) and where the weather's town is looked up, both closer than the postcode's. Sent when the postcode is one setupPostcodesNear offered, and also with one the owner typed because none was offered near the phone (outside the UK and the US, say Norway): the phone is where the touchscreen is, and its position is taken whether or not it is near the postcode. Left out or null when the phone didn't say where it is, or the owner typed a postcode for somewhere else: the postcode's position is saved instead. One that isn't a position is taken as none. */
       phone_position?: components["schemas"]["BikePosition"] | null;
       /** @description The stations and bus stops ticked, each the `value` of its result (NearbyStopResult), in the config's own shape. With none, the touchscreen's stops stay as they were. */
       stops?: components["schemas"]["DepartureStop"][];
@@ -5008,6 +5028,42 @@ export interface operations {
       };
     };
   };
+  locationPage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device_id: components["schemas"]["DeviceId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The page that waits for the wizard. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/html": string;
+        };
+      };
+      /** @description On to the phone wizard's location step, or the setup's own wizard. */
+      303: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such device, not one of the signed-in person's, or not a touchscreen. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   getSetupWizard: {
     parameters: {
       query?: never;
@@ -5243,7 +5299,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description `not_at_step`: the setup isn't at `location`. */
+      /** @description `not_at_step`: the touchscreen's setup is under way at another step than `location`; after the setup there is no such refusal. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -5301,7 +5357,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description `not_at_step`: the setup isn't at `location`. */
+      /** @description `not_at_step`: the touchscreen's setup is under way at another step than `location`; after the setup there is no such refusal. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -5368,7 +5424,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description `not_at_step`: the setup isn't at `location`. */
+      /** @description `not_at_step`: the touchscreen's setup is under way at another step than `location`; after the setup there is no such refusal. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -5435,7 +5491,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description `not_at_step`: the setup isn't at `location`. */
+      /** @description `not_at_step`: the touchscreen's setup is under way at another step than `location`; after the setup there is no such refusal. */
       409: {
         headers: {
           [name: string]: unknown;
