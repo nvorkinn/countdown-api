@@ -61,12 +61,14 @@ def test_each_routes_schemas_security_and_examples_exist(path: str, method: str)
     operation = OPERATIONS[path, method]
     assert method in {"get", "post", "put", "delete"}
     # The devices' API, or the settings site's pages a touchscreen opens or sends a phone to: registering through the
-    # login, a device's settings, which it shows in a frame, a new Soloist key after the setup, saving a Parcel key,
-    # linking NRK, and a person's Spotify sign-in on their phone, with the callback Spotify sends the phone back to.
+    # login, a device's settings, which it shows in a frame, a new Soloist key and a new location after the setup,
+    # saving a Parcel key, linking NRK, and a person's Spotify sign-in on their phone, with the callback Spotify sends
+    # the phone back to.
     pages = {
         "/register",
         "/device/{device_id}",
         "/device/{device_id}/soloist-key",
+        "/device/{device_id}/location",
         "/account/parcel",
         "/account/nrk",
         "/spotify/sign-in",
@@ -136,6 +138,7 @@ def test_the_routes_are_what_they_were() -> None:
         ("/api/stops/near", "get"),
         ("/api/stops/search", "get"),
         ("/device/{device_id}", "get"),
+        ("/device/{device_id}/location", "get"),
         ("/device/{device_id}/setup/api/location", "get"),
         ("/device/{device_id}/setup/api/location/near", "post"),
         ("/device/{device_id}/setup/api/location/postcode", "post"),

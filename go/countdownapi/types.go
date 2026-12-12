@@ -2295,9 +2295,9 @@ type SetupPostcodeAnswer struct {
 	Stations []NearbyStopResult `json:"stations"`
 }
 
-// SetupPostcodeRequest What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed, and the phone's position when they picked it, for a postcode saved at once.
+// SetupPostcodeRequest What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed, and the phone's position, for a postcode saved at once.
 type SetupPostcodeRequest struct {
-	// PhonePosition Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share position instead. One that isn't a position is taken as none.
+	// PhonePosition Where the phone found itself, as setupPostcodesNear was sent it: the touchscreen's bike-share position (its config's bikes.position) and where the weather's town is looked up, both closer than the postcode's. Sent when the postcode is one setupPostcodesNear offered, and also with one the owner typed because none was offered near the phone (outside the UK and the US, say Norway): the phone is where the touchscreen is, and its position is taken whether or not it is near the postcode. Left out or null when the phone didn't say where it is, or the owner typed a postcode for somewhere else: the postcode's position is saved instead. One that isn't a position is taken as none.
 	PhonePosition *BikePosition `json:"phone_position"`
 
 	// Postcode As picked or typed, in any spacing or case. One that isn't a postcode is refused as `not_a_postcode` (SetupError), not as a malformed body.
@@ -2325,13 +2325,13 @@ type SetupReport struct {
 	SpotifySignedIn *bool `json:"spotify_signed_in,omitempty"`
 }
 
-// SetupSaveRequest What saveSetupLocation takes: the postcode findSetupPostcode found, its position, the phone's position when the postcode is one offered near it, and the stops ticked.
+// SetupSaveRequest What saveSetupLocation takes: the postcode findSetupPostcode found, its position, the phone's position, and the stops ticked.
 type SetupSaveRequest struct {
-	// Latitude The postcode's position, for the weather's place. Left out, null or not a position, the postcode is saved and the weather's place stays as it was.
+	// Latitude The postcode's position, for the weather's place when there is no phone position. Left out, null or not a position with none, the postcode is saved and the weather's place stays as it was.
 	Latitude  *float64 `json:"latitude"`
 	Longitude *float64 `json:"longitude"`
 
-	// PhonePosition Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share position instead. One that isn't a position is taken as none.
+	// PhonePosition Where the phone found itself, as setupPostcodesNear was sent it: the touchscreen's bike-share position (its config's bikes.position) and where the weather's town is looked up, both closer than the postcode's. Sent when the postcode is one setupPostcodesNear offered, and also with one the owner typed because none was offered near the phone (outside the UK and the US, say Norway): the phone is where the touchscreen is, and its position is taken whether or not it is near the postcode. Left out or null when the phone didn't say where it is, or the owner typed a postcode for somewhere else: the postcode's position is saved instead. One that isn't a position is taken as none.
 	PhonePosition *BikePosition `json:"phone_position"`
 
 	// Postcode As findSetupPostcode answered it (Postcode's `postcode`).

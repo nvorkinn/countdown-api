@@ -696,6 +696,15 @@ export function soloistKeyPageUrl(
 }
 
 /**
+ * Where the owner's phone moves a set-up touchscreen, from its settings' Set location code.
+ *
+ * The address of the page `GET /device/{device_id}/location`, to send a browser to.
+ */
+export function locationPageUrl(baseUrl: string | URL, path: operations["locationPage"]["parameters"]["path"]): URL {
+  return url(baseUrl, `/device/${encodeURIComponent(path.device_id)}/location`, {});
+}
+
+/**
  * Whether the phone wizard for a touchscreen's release is there to open.
  *
  * `GET /device/{device_id}/setup/wizard`.

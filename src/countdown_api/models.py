@@ -2161,7 +2161,7 @@ class SetupPostcodeRequest(BaseModel):
     """The ``SetupPostcodeRequest`` object.
 
     What findSetupPostcode takes: the postcode or ZIP code the owner picked or typed, and the phone's
-    position when they picked it, for a postcode saved at once.
+    position, for a postcode saved at once.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -2175,11 +2175,13 @@ class SetupPostcodeRequest(BaseModel):
     phone_position: BikePosition | None = Field(
         default=None,
         description=(
-            "Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one "
-            "setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is"
-            " closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be "
-            "somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share "
-            "position instead. One that isn't a position is taken as none."
+            "Where the phone found itself, as setupPostcodesNear was sent it: the touchscreen's bike-share position "
+            "(its config's bikes.position) and where the weather's town is looked up, both closer than the postcode's."
+            " Sent when the postcode is one setupPostcodesNear offered, and also with one the owner typed because none"
+            " was offered near the phone (outside the UK and the US, say Norway): the phone is where the touchscreen "
+            "is, and its position is taken whether or not it is near the postcode. Left out or null when the phone "
+            "didn't say where it is, or the owner typed a postcode for somewhere else: the postcode's position is "
+            "saved instead. One that isn't a position is taken as none."
         ),
     )
 
@@ -2257,7 +2259,7 @@ class SetupSaveRequest(BaseModel):
     """The ``SetupSaveRequest`` object.
 
     What saveSetupLocation takes: the postcode findSetupPostcode found, its position, the phone's
-    position when the postcode is one offered near it, and the stops ticked.
+    position, and the stops ticked.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -2266,19 +2268,21 @@ class SetupSaveRequest(BaseModel):
     latitude: float | None = Field(
         default=None,
         description=(
-            "The postcode's position, for the weather's place. Left out, null or not a position, the postcode is saved"
-            " and the weather's place stays as it was."
+            "The postcode's position, for the weather's place when there is no phone position. Left out, null or not a"
+            " position with none, the postcode is saved and the weather's place stays as it was."
         ),
     )
     longitude: float | None = None
     phone_position: BikePosition | None = Field(
         default=None,
         description=(
-            "Where the phone found itself, as setupPostcodesNear was sent it, when the postcode is one "
-            "setupPostcodesNear offered: the touchscreen's bike-share position (its config's bikes.position), which is"
-            " closer than the postcode's. Left out or null when the owner typed the postcode (the phone may be "
-            "somewhere else), or the phone didn't say where it is: the postcode's position is saved as the bike-share "
-            "position instead. One that isn't a position is taken as none."
+            "Where the phone found itself, as setupPostcodesNear was sent it: the touchscreen's bike-share position "
+            "(its config's bikes.position) and where the weather's town is looked up, both closer than the postcode's."
+            " Sent when the postcode is one setupPostcodesNear offered, and also with one the owner typed because none"
+            " was offered near the phone (outside the UK and the US, say Norway): the phone is where the touchscreen "
+            "is, and its position is taken whether or not it is near the postcode. Left out or null when the phone "
+            "didn't say where it is, or the owner typed a postcode for somewhere else: the postcode's position is "
+            "saved instead. One that isn't a position is taken as none."
         ),
     )
     stops: Annotated[list[DepartureStop], Field(max_length=10)] | None = Field(
